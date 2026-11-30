@@ -199,6 +199,31 @@
     overflow: hidden;
   }
   .page-inner { width: 780px; }
+  /* ---------- assembly / convention week ---------- */
+  .page-row { display: flex; align-items: flex-start; gap: 14px; }
+  .mark-side { flex: none; width: 176px; display: flex; flex-direction: column; gap: 10px; }
+  .mark-ctl { background: #fff; border: 1px solid #d0d4da; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+  .mark-ctl.on { border-color: #c18f00; background: #fffaf0; }
+  .mc-week { font-weight: 700; color: var(--muted); font-size: 11.5px; }
+  .mark-ctl select, .mark-ctl button { font: inherit; font-size: 13px; height: 32px; border: 1px solid #b9bfc8; border-radius: 6px; background: #fff; cursor: pointer; padding: 0 8px; }
+  .mark-ctl button:hover { background: #f1f3f6; }
+  .mark-ctl.on button { background: #c18f00; border-color: #c18f00; color: #fff; font-weight: 600; }
+  @media (max-width: 1000px) {
+    .page-row { flex-direction: column; }
+    .mark-side { flex-direction: row; flex-wrap: wrap; width: auto; }
+  }
+  .wk-body { position: relative; }
+  .week.marked table { filter: blur(2.4px); opacity: .5; pointer-events: none; user-select: none; }
+  .mark-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .mark-note .box {
+    text-align: center; background: rgba(255,255,255,.94); border: 3px solid var(--bahandi); border-radius: 14px;
+    padding: 26px 46px; box-shadow: 0 6px 24px rgba(0,0,0,.15);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .mark-note b { display: block; font-family: Cambria, Georgia, serif; font-size: 36px; letter-spacing: 2px; color: var(--bahandi); }
+  .mark-note span { display: block; margin-top: 6px; font-size: 15px; color: #333; }
+  .mark-note.convention .box { border-color: var(--life); }
+  .mark-note.convention b { color: var(--life); }
   .page-foot { position: absolute; bottom: 4mm; font-size: 8pt; color: #555; font-family: Calibri, "Segoe UI", Arial, sans-serif; }
   .page-inner.cols { width: 1600px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; align-items: start; }
   .week { width: 100%; background: #fff; }
@@ -407,9 +432,9 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261201013859"></script>
-<script src="i18n.js?v=20261201013859"></script>
-<script src="parser.js?v=20261201013859"></script>
+<script src="schedules.js?v=20261201014816"></script>
+<script src="i18n.js?v=20261201014816"></script>
+<script src="parser.js?v=20261201014816"></script>
 <script>
 (function () {
   "use strict";
@@ -478,7 +503,9 @@
 
   function typedNames() {
     const set = new Set();
-    [fileAssign(), names].forEach(src => Object.values(src).forEach(w => Object.values(w).forEach(v => v && set.add(v.trim().replace(/\s+/g, " ")))));
+    [fileAssign(), names].forEach(src => Object.values(src).forEach(w => Object.entries(w).forEach(([k, v]) => {
+      if (v && k[0] !== "_") set.add(v.trim().replace(/\s+/g, " "));
+    })));
     return [...set];
   }
   // Enrolled members are the suggestions; until anyone is enrolled, names typed before are used.
@@ -533,6 +560,7 @@
   // Names in "Magmaepektibo sa Ministeryo" for each week: Map(normalized name -> {name, part, slot})
   function ministryNames(w) {
     const m = new Map();
+    if (getName(w.id, "_mark")) return m;
     w.sections.ministry.forEach(p => {
       const r = roleFor(p);
       const slots = r.slots === 1 ? ["p" + p.num] : Array.from({ length: r.slots }, (_, i) => "p" + p.num + "_" + i);
@@ -647,9 +675,14 @@
       rows.push(songRow(t, w.songs[2], `<span class="inline-name">${tr("prayer")}: ${input(w.id, "prayClose", tr("prayer"))}</span>`));
     }
 
-    return `<section class="week" data-week="${esc(w.id)}">
+    const mark = getName(w.id, "_mark");
+    const note = mark ? `<div class="mark-note ${mark === "convention" ? "convention" : "assembly"}"><div class="box">
+        <b>${esc(tr(mark === "convention" ? "markConvention" : "markAssembly"))}</b>
+        <span>${esc(window.I18N.months(w.label))}</span>
+        <span>${esc(tr("markNoMeeting"))}</span></div></div>` : "";
+    return `<section class="week${mark ? " marked" : ""}" data-week="${esc(w.id)}">
       <div class="sheet-head"><div class="cong">${esc(CONFIG.congregation)}</div><div class="doc-title">${esc(tr("docTitle"))}</div></div>
-      <table>${rows.join("")}</table></section>`;
+      <div class="wk-body"><table>${rows.join("")}</table>${note}</div></section>`;
   }
 
   // ---------------------------------------------------------------- app state
@@ -716,9 +749,12 @@
     host.innerHTML = `<div id="checks" class="checks no-print" style="width:${P.w}mm" hidden></div>` + pages.map((pg, i) => `
       <div class="page-wrap">
         <div class="page-cap">${esc(tr("pageCap", { paper: name, orient: tr(L.orient).toLowerCase(), i: i + 1, n: pages.length }))}</div>
+        <div class="page-row">
         <div class="page" style="width:${P.w}mm;height:${P.h}mm;padding:${MARGIN}mm">
           <div class="page-inner${cols ? " cols" : ""}">${pg.map(renderWeek).join("")}</div>
           ${CONFIG.formCode ? `<div class="page-foot" style="left:${MARGIN}mm">${esc(CONFIG.formCode)}</div>` : ""}
+        </div>
+        <div class="mark-side no-print">${pg.map(markCtl).join("")}</div>
         </div>
       </div>`).join("");
     if (list[0]) calMonth = new Date(list[0].date.getFullYear(), list[0].date.getMonth(), 1);
@@ -727,6 +763,29 @@
     fitPages();
     refreshPeople();
   }
+
+  // ---------------------------------------------------------------- assembly / convention week
+  // A small panel beside each paper page: one control per week on that page.
+  function markCtl(w) {
+    const m = getName(w.id, "_mark");
+    const opt = (v, k) => `<option value="${v}"${m === v ? " selected" : ""}>${esc(tr(k))}</option>`;
+    return `<div class="mark-ctl${m ? " on" : ""}" data-week="${esc(w.id)}">
+      <div class="mc-week">${esc(window.I18N.months(w.label))}</div>
+      <select data-mark-type title="${esc(tr("markTitle"))}">${opt("assembly", "markAssemblyOpt")}${opt("convention", "markConventionOpt")}</select>
+      <button type="button" data-mark-btn>${esc(tr(m ? "markRemove" : "markBtn"))}</button>
+    </div>`;
+  }
+  document.getElementById("sheets").addEventListener("click", e => {
+    const b = e.target.closest("[data-mark-btn]"); if (!b) return;
+    const box = b.closest(".mark-ctl"), w = box.dataset.week;
+    setName(w, "_mark", getName(w, "_mark") ? "" : box.querySelector("[data-mark-type]").value);
+    render();
+  });
+  document.getElementById("sheets").addEventListener("change", e => {
+    const s = e.target.closest("[data-mark-type]"); if (!s) return;
+    const w = s.closest(".mark-ctl").dataset.week;
+    if (getName(w, "_mark")) { setName(w, "_mark", s.value); render(); }
+  });
 
   // ---------------------------------------------------------------- calendar
   const calEl = document.getElementById("cal");
