@@ -425,7 +425,8 @@ Song 40 and Prayer`
     const c = loadCong(window.__CONFIG);
     return Object.assign({}, window.__CONFIG, {
       congregation: c.congregation || window.__CONFIG.congregation || "",
-      names: c.members
+      names: c.members,
+      gender: c.gender
     });
   }
 

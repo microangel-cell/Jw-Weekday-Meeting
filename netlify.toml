@@ -3,6 +3,14 @@
   publish = "."
   command = ""
 
+# Backend for congregation codes (netlify/functions/cong.mjs → /api/cong).
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[build.environment]
+  NODE_VERSION = "22"
+
 # Always fetch the latest schedule/script files, so a new schedules.js
 # shows up right after you push (no stale browser cache).
 [[headers]]

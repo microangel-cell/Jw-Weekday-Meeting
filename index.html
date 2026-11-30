@@ -31,27 +31,79 @@
   /* ---------- toolbar ---------- */
   .toolbar {
     position: sticky; top: 0; z-index: 10;
-    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-    padding: 10px 16px;
     background: #fff;
     border-bottom: 1px solid #d0d4da;
+    box-shadow: 0 1px 4px rgba(16, 24, 40, .06);
   }
-  .toolbar .title { font-weight: 700; margin-right: auto; font-size: 15px; display: flex; align-items: center; gap: 8px; }
-  .toolbar .logo { width: 30px; height: 30px; }
-  .toolbar select, .toolbar button, .toolbar label.btn, .toolbar a.btn {
-    font: inherit; font-size: 14px;
-    padding: 6px 10px;
+  .tb-row { display: flex; align-items: center; gap: 10px 16px; padding: 10px 16px; box-sizing: border-box; }
+  .tb-top { border-bottom: 1px solid #eceef1; }
+  .tb-main { flex-wrap: wrap; }
+  .toolbar .title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 10px; margin-right: auto; min-width: 0; }
+  .toolbar .title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .toolbar .logo { width: 32px; height: 32px; flex: none; }
+  .tb-group { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .tb-nav { flex: 1 1 460px; }
+  .tb-nav #pick { flex: 1 1 auto; min-width: 0; }
+  .tb-paper { padding-left: 16px; border-left: 1px solid #e1e4e8; }
+  .tb-actions { margin-left: auto; padding-left: 16px; border-left: 1px solid #e1e4e8; }
+
+  .toolbar select, .toolbar button, .toolbar a.btn {
+    box-sizing: border-box; height: 36px;
+    font: inherit; font-size: 14px; line-height: 1;
+    padding: 0 12px;
     border: 1px solid #b9bfc8; border-radius: 6px;
-    background: #fff; cursor: pointer;
+    background: #fff; color: var(--ink); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
   }
-  .toolbar a.btn { color: inherit; text-decoration: none; }
-  .toolbar button:hover, .toolbar a.btn:hover, .toolbar label.btn:hover { background: #f1f3f6; }
-  .toolbar button.primary { background: var(--bahandi); color: #fff; border-color: var(--bahandi); }
-  .toolbar input[type=file] { display: none; }
-  .saved { font-size: 12px; color: #2a7a2a; min-width: 70px; }
+  /* Dropdowns: own arrow, set in from the edge, with a soft white fade so long text never runs under it. */
+  .toolbar select, #congDlg select {
+    -webkit-appearance: none; appearance: none;
+    justify-content: flex-start; text-align: left;
+    padding-right: 38px !important;
+    text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+    background-color: #fff;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23384252' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),
+      linear-gradient(to right, rgba(255,255,255,0), #fff 14px);
+    background-repeat: no-repeat, no-repeat;
+    background-position: right 13px center, right 0 center;
+    background-size: 12px 8px, 40px 100%;
+  }
+  .toolbar .icon { width: 36px; padding: 0; flex: none; }
+  .toolbar a.btn { text-decoration: none; }
+  .toolbar button:hover, .toolbar a.btn:hover { background: #f1f3f6; }
+  .toolbar button:focus-visible, .toolbar select:focus-visible, .toolbar a.btn:focus-visible { outline: 2px solid var(--bahandi); outline-offset: 1px; }
+  .toolbar button.primary { background: var(--bahandi); color: #fff; border-color: var(--bahandi); font-weight: 600; }
+  .toolbar button.primary:hover { filter: brightness(1.12); }
+  .toolbar #saveBtn { font-weight: 600; }
+  .saved { font-size: 12.5px; color: #2a7a2a; white-space: nowrap; text-align: right; }
+  .saved:empty { display: none; }
   .saved.dirty { color: #b25b00; font-weight: 600; }
   .toolbar button.dirty { background: #c18f00; border-color: #c18f00; color: #fff; }
   .toolbar button.dirty:hover { background: #a87900; }
+
+  /* Tablet: week picker gets its own line; paper left, actions right. */
+  @media (max-width: 1100px) {
+    .tb-nav { flex-basis: 100%; }
+    .tb-paper { padding-left: 0; border-left: 0; }
+  }
+  /* Phone: every group fills the width in even columns. */
+  @media (max-width: 640px) {
+    .toolbar { position: static; }
+    .tb-row { padding: 10px 12px; gap: 8px; }
+    .tb-top { flex-wrap: wrap; }
+    .toolbar .title { flex: 1 1 100%; font-size: 15px; margin-right: 0; }
+    .tb-util { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 6px; }
+    .tb-main { flex-direction: column; align-items: stretch; }
+    .tb-group { width: 100%; }
+    .tb-nav { display: grid; grid-template-columns: 36px 1fr 36px; flex-basis: auto; }
+    .tb-nav #mode { grid-column: 1 / -1; }
+    .tb-paper { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+    .tb-actions { display: grid; grid-template-columns: 1fr 1fr; margin-left: 0; padding-left: 0; border-left: 0; }
+    .tb-actions .saved { grid-column: 1 / -1; text-align: center; }
+    .toolbar select, .toolbar button, .toolbar a.btn { width: 100%; min-width: 0; height: 40px; }
+    .toolbar .icon { width: 100%; }
+  }
 
   .warnings {
     max-width: 820px; margin: 12px auto 0; padding: 10px 14px;
@@ -59,15 +111,56 @@
     font-size: 13px; white-space: pre-wrap;
   }
   .empty { max-width: 820px; margin: 40px auto; text-align: center; color: var(--muted); }
+  /* ---------- notices: similar members, consecutive ministry assignments ---------- */
+  .checks {
+    flex: none; max-width: 100%; padding: 10px 14px;
+    background: #fff7e0; border: 1px solid #e6c766; border-left: 4px solid #c18f00; border-radius: 6px;
+    font-size: 13px; line-height: 1.45;
+  }
+  .checks b { color: #8a5a00; }
+  .checks ul { margin: 4px 0 0; padding-left: 18px; }
+  .checks li + li { margin-top: 3px; }
+  input.name.warn { background: #ffefc7; border-bottom-color: #c18f00; }
+  .mp-warn { margin: 0; padding: 8px 12px; background: #fff7e0; border-bottom: 1px solid #e6c766; font-size: 11.5px; color: #8a5a00; }
+  .mp-grp li.dup, #memList li.dup > span:first-child { color: #8a5a00; }
+  .mp-grp li.dup::after, #memList li.dup > span:first-child::after { content: " ⚠"; }
 
   /* ---------- calendar ---------- */
   .layout { display: flex; align-items: flex-start; }
-  .cal {
+  .side {
     position: sticky; top: calc(var(--tb, 60px) + 16px);
-    flex: none; width: 260px; margin: 24px 0 24px 16px; padding: 12px;
+    flex: none; width: 260px; margin: 24px 0 24px 16px;
+    display: flex; flex-direction: column; gap: 14px;
+    max-height: calc(100vh - var(--tb, 60px) - 40px);
+  }
+  .cal {
+    flex: none; padding: 12px;
     background: #fff; border: 1px solid #d0d4da; border-radius: 8px;
     font-size: 13px; user-select: none;
   }
+  /* ---------- enrolled members (below the calendar) ---------- */
+  .mem-panel {
+    flex: 0 1 auto; min-height: 140px; overflow: auto;
+    background: #fff; border: 1px solid #d0d4da; border-radius: 8px;
+    font-size: 13px;
+  }
+  .mp-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 10px 12px; background: #fff; border-bottom: 1px solid #eceef1; }
+  .mp-head b { font-size: 14px; }
+  .mp-head .muted { font-size: 12.5px; }
+  .mp-head button { margin-left: auto; font: inherit; font-size: 12px; border: 1px solid #b9bfc8; border-radius: 6px; background: #fff; cursor: pointer; padding: 3px 10px; }
+  .mp-head button:hover { background: #f1f3f6; }
+  .mp-grp { padding: 8px 12px 6px; }
+  .mp-grp + .mp-grp { border-top: 1px solid #eceef1; }
+  .mp-grp h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+  .mp-grp h4 i { width: 10px; height: 10px; border-radius: 3px; background: #b9bfc8; }
+  .mp-grp.m h4 i { background: var(--bahandi); }
+  .mp-grp.f h4 i { background: var(--life); }
+  .mp-grp h4 span { margin-left: auto; font-weight: 600; }
+  .mp-grp ul { list-style: none; margin: 0; padding: 0; }
+  .mp-grp li { padding: 3px 0 3px 16px; border-bottom: 1px dotted #e3e6ea; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mp-grp li:last-child { border-bottom: none; }
+  .mp-hint, .mp-empty { margin: 4px 0 2px; font-size: 11.5px; color: var(--muted); }
+  .mp-empty { padding: 12px; margin: 0; text-align: center; }
   .cal-head { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
   .cal-head button { font: inherit; border: 1px solid #b9bfc8; border-radius: 6px; background: #fff; cursor: pointer; padding: 3px 8px; }
   .cal-head button:hover { background: #f1f3f6; }
@@ -89,7 +182,9 @@
   .cal-foot button { margin-left: auto; font: inherit; font-size: 12px; border: 1px solid #b9bfc8; border-radius: 6px; background: #fff; cursor: pointer; padding: 3px 8px; }
   @media (max-width: 1000px) {
     .layout { flex-direction: column; align-items: stretch; }
-    .cal { position: static; margin: 16px auto 0; }
+    .side { position: static; width: auto; max-height: none; margin: 16px 16px 0; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+    .cal, .mem-panel { width: 260px; }
+    .mem-panel { max-height: 340px; }
   }
 
   /* ---------- sheet ---------- */
@@ -106,7 +201,6 @@
   .page-inner.cols { width: 1600px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; align-items: start; }
   .week { width: 100%; background: #fff; }
   .page-inner:not(.cols) .week + .week { margin-top: 30px; }
-  .toolbar .grp { display: inline-flex; gap: 4px; align-items: center; padding-left: 8px; border-left: 1px solid #d0d4da; }
   .sheet-head {
     display: flex; justify-content: space-between; align-items: flex-end;
     border-bottom: 1px dashed var(--line); padding-bottom: 4px; margin-bottom: 6px;
@@ -181,6 +275,35 @@
   #memList li.none { color: #6a717c; font-size: 13px; justify-content: center; }
   #congDlg #memList li button { border: none; background: none; color: #a01818; font-size: 16px; padding: 0 4px; }
   .dlg-foot { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  /* congregation code */
+  .sync { margin: 2px 0 6px; padding: 10px 12px 12px; background: #f5f8fc; border: 1px solid #d6e0ec; border-radius: 8px; }
+  .sync .fld { margin-top: 0; }
+  .sync-on { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+  .sync-on .ok { color: #2a7a2a; font-weight: 700; }
+  .sync-on code { font: 700 14px/1 Consolas, monospace; background: #fff; border: 1px solid #c9d6e4; border-radius: 5px; padding: 4px 8px; letter-spacing: .5px; }
+  .sync-on .sp { flex: 1; }
+  .sync [hidden] { display: none !important; }
+  .sync .addrow select { flex: 1; }
+  .tabs { display: flex; gap: 0; margin-bottom: 8px; }
+  #congDlg .tabs button { border-radius: 0; flex: 1; background: #fff; }
+  #congDlg .tabs button:first-child { border-radius: 6px 0 0 6px; }
+  #congDlg .tabs button:last-child { border-radius: 0 6px 6px 0; border-left: none; }
+  #congDlg .tabs button.on { background: var(--bahandi); border-color: var(--bahandi); color: #fff; }
+  .sync .addrow + .addrow { margin-top: 6px; }
+  .sync .addrow input, .sync .addrow select { min-width: 0; }
+  #congDlg .sync .go { background: var(--bahandi); color: #fff; border-color: var(--bahandi); white-space: nowrap; }
+  .sync-msg { margin: 8px 0 0; font-size: 12.5px; }
+  .sync-msg:empty { display: none; }
+  .sync-msg.err { color: #a01818; }
+  .sync-msg.ok { color: #2a7a2a; }
+  #congDlg select { font: inherit; font-size: 13.5px; padding: 6px 8px; border: 1px solid #b9bfc8; border-radius: 6px; }
+  #memList li > span:first-child { flex: 1; min-width: 0; }
+  .gsel { display: inline-flex; margin-right: 6px; }
+  #congDlg #memList .gsel button { font-size: 12px; font-weight: 700; width: 28px; padding: 2px 0; border: 1px solid #b9bfc8; border-radius: 0; background: #fff; color: #6a717c; }
+  #congDlg #memList .gsel button:first-child { border-radius: 5px 0 0 5px; }
+  #congDlg #memList .gsel button:last-child { border-radius: 0 5px 5px 0; border-left: none; }
+  #congDlg #memList .gsel button.on[data-g="m"] { background: var(--bahandi); border-color: var(--bahandi); color: #fff; }
+  #congDlg #memList .gsel button.on[data-g="f"] { background: var(--life); border-color: var(--life); color: #fff; }
 
   /* ---------- print ---------- */
   @media print {
@@ -192,6 +315,7 @@
     .page-wrap:last-child .page { break-after: auto; page-break-after: auto; }
     input.name { border-bottom: none; }
     input.name::placeholder { color: transparent; }
+    input.name.warn { background: none; }
     td, .sec td, .weekbar td, tr.alt td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
@@ -199,21 +323,30 @@
 </head>
 <body>
 
-<div class="toolbar">
-  <div class="title"><img src="logo.svg" alt="" class="logo"><span data-i18n="docTitle">Eskedyul sa Midweek nga Tigom</span></div>
-  <select id="lang" data-i18n-title="langLabel" title="Pinulongan">
+<header class="toolbar">
+  <div class="tb-row tb-top">
+    <div class="title"><img src="logo.svg" alt="" class="logo"><span data-i18n="docTitle">Eskedyul sa Midweek nga Tigom</span></div>
+    <div class="tb-util">
+      <select id="lang" data-i18n-title="langLabel" title="Pinulongan">
     <option value="ceb">Cebuano</option>
     <option value="en">English</option>
   </select>
-  <select id="mode" data-i18n-title="modeTitle" title="Unsa ang ipakita">
+      <button id="congBtn" data-i18n="cong" data-i18n-title="congTitle" title="Ngalan sa kongregasyon ug mga membro">Kongregasyon</button>
+      <a class="btn" href="admin.html" data-i18n="admin" data-i18n-title="adminTitle" title="Pagdugang ug eskedyul">Admin</a>
+    </div>
+  </div>
+  <div class="tb-row tb-main">
+    <div class="tb-group tb-nav">
+      <select id="mode" data-i18n-title="modeTitle" title="Unsa ang ipakita">
     <option value="week" data-i18n="modeWeek">Usa ka semana</option>
     <option value="month" data-i18n="modeMonth">Tibuok bulan</option>
   </select>
-  <button id="prev" data-i18n-title="prev" title="Miaging">&#9664;</button>
-  <select id="pick"></select>
-  <button id="next" data-i18n-title="next" title="Sunod">&#9654;</button>
-  <span class="grp" data-i18n-title="paperTitle" title="Gidak-on sa papel">
-    <select id="paper">
+      <button id="prev" class="icon" data-i18n-title="prev" title="Miaging">&#9664;</button>
+      <select id="pick"></select>
+      <button id="next" class="icon" data-i18n-title="next" title="Sunod">&#9654;</button>
+    </div>
+    <div class="tb-group tb-paper" data-i18n-title="paperTitle" title="Gidak-on sa papel">
+      <select id="paper">
       <option value="a4">A4</option>
       <option value="letter">Letter (8.5×11)</option>
       <option value="long">Long / Folio (8.5×13)</option>
@@ -228,17 +361,21 @@
       <option value="1" data-i18n="perPage1">1 semana/panid</option>
       <option value="2" data-i18n="perPage2">2 semana/panid</option>
     </select>
-  </span>
-  <span class="saved" id="saved"></span>
-  <button id="saveBtn" data-i18n="saveBtn" data-i18n-title="saveTitle">I-save</button>
-  <button class="primary" id="print" data-i18n="print">I-print</button>
-  <button id="congBtn" data-i18n="cong" data-i18n-title="congTitle" title="Ngalan sa kongregasyon ug mga membro">Kongregasyon</button>
-  <a class="btn" href="admin.html" data-i18n="admin" data-i18n-title="adminTitle" title="Pagdugang ug eskedyul">Admin</a>
-</div>
+    </div>
+    <div class="tb-group tb-actions">
+      <span class="saved" id="saved" aria-live="polite"></span>
+      <button id="saveBtn" data-i18n="saveBtn" data-i18n-title="saveTitle">I-save</button>
+      <button class="primary" id="print" data-i18n="print">I-print</button>
+    </div>
+  </div>
+</header>
 
 <div id="warnings" class="warnings" hidden></div>
 <div class="layout">
-  <aside id="cal" class="cal no-print"></aside>
+  <aside class="side no-print">
+    <div id="cal" class="cal"></div>
+    <section id="memPanel" class="mem-panel"></section>
+  </aside>
   <div id="sheets"></div>
 </div>
 <datalist id="people"></datalist>
@@ -248,6 +385,40 @@
     <h2 data-i18n="cong">Kongregasyon</h2>
     <button value="close" data-i18n-aria="close" aria-label="Sirad-i">&times;</button>
   </form>
+  <section class="sync" id="syncBox">
+    <div class="fld"><span data-i18n="syncTitle">Code sa kongregasyon</span>
+      <span class="muted small" data-i18n="syncHint">— aron maablihan sa ubang device, ug panalipdan sa PIN</span></div>
+    <div id="syncOn" class="sync-on" hidden>
+      <span class="ok">✓</span><span data-i18n="syncConnected">Konektado sa code</span> <code id="syncCode"></code>
+      <span class="sp"></span>
+      <button type="button" id="syncRefresh" data-i18n="syncRefresh">I-refresh</button>
+      <button type="button" id="syncOff" data-i18n="syncOff">Idiskonekta</button>
+    </div>
+    <div id="syncForms">
+      <div class="tabs">
+        <button type="button" data-tab="join" class="on" data-i18n="syncTabJoin">Naa na koy code</button>
+        <button type="button" data-tab="claim" data-i18n="syncTabClaim">Pili ug bag-ong code</button>
+      </div>
+      <div data-pane="join">
+        <div class="addrow">
+          <input type="text" id="joinCode" data-i18n-ph="syncCodePh" placeholder="Code" autocomplete="off" autocapitalize="characters">
+          <input type="password" id="joinPin" data-i18n-ph="syncPinPh" placeholder="PIN" autocomplete="current-password">
+          <button type="button" id="joinBtn" class="go" data-i18n="syncJoin">Konektar</button>
+        </div>
+      </div>
+      <div data-pane="claim" hidden>
+        <div class="addrow"><select id="claimCode"></select></div>
+        <div class="addrow">
+          <input type="password" id="claimPin" data-i18n-ph="syncPin1Ph" placeholder="Bag-ong PIN (6 o labaw)" autocomplete="new-password">
+          <input type="password" id="claimPin2" data-i18n-ph="syncPin2Ph" placeholder="Usba pagsulat ang PIN" autocomplete="new-password">
+        </div>
+        <div class="addrow"><button type="button" id="claimBtn" class="go" data-i18n="syncClaim">Gamita kini nga code</button></div>
+        <p class="muted small" data-i18n="syncClaimNote"></p>
+      </div>
+    </div>
+    <p id="syncMsg" class="sync-msg"></p>
+  </section>
+
   <label class="fld"><span data-i18n="congName">Ngalan sa kongregasyon</span>
     <input type="text" id="congName" placeholder="e.g. KAPALONG PROPER CONGREGATION">
   </label>
@@ -257,12 +428,22 @@
   </div>
   <div class="addrow">
     <input type="text" id="memNew" data-i18n-ph="memNewPh" placeholder="I-type ang ngalan, dayon Enter">
+    <select id="memGender" data-i18n-title="genderTitle" title="Lalaki o babaye">
+      <option value="m" data-i18n="male">Lalaki</option>
+      <option value="f" data-i18n="female">Babaye</option>
+    </select>
     <button type="button" id="memAdd" data-i18n="add">Idugang</button>
   </div>
   <details class="bulk">
     <summary data-i18n="bulk">Idugang ug daghan dungan</summary>
     <textarea id="memBulk" rows="5" data-i18n-ph="bulkPh" placeholder="Usa ka ngalan kada linya"></textarea>
-    <button type="button" id="memBulkAdd" data-i18n="bulkAdd">Idugang tanan</button>
+    <div class="addrow">
+      <select id="memBulkGender" data-i18n-title="genderTitle" title="Lalaki o babaye">
+        <option value="m" data-i18n="male">Lalaki</option>
+        <option value="f" data-i18n="female">Babaye</option>
+      </select>
+      <button type="button" id="memBulkAdd" data-i18n="bulkAdd">Idugang tanan</button>
+    </div>
   </details>
   <input type="text" id="memFilter" class="filter" data-i18n-ph="filterPh" placeholder="Pangita sa lista…">
   <ul id="memList"></ul>
@@ -322,18 +503,41 @@
     s.classList.toggle("dirty", dirty);
     if (dirty) { clearTimeout(saveNames.t); s.textContent = tr("unsaved"); }
   }
-  function saveNames() {
+  // Slots changed since the last save (sent to the server when connected to a code).
+  let pending = {};
+  async function saveNames() {
     window.MW.saveAssignments(cong.congregation, names);
-    dirty = false;
-    updateSaveUI();
     const s = document.getElementById("saved");
-    s.textContent = tr("saved");
-    clearTimeout(saveNames.t); saveNames.t = setTimeout(() => { if (!dirty) s.textContent = ""; }, 2000);
+    const done = text => {
+      dirty = false; updateSaveUI();
+      s.textContent = text;
+      clearTimeout(saveNames.t); saveNames.t = setTimeout(() => { if (!dirty) s.textContent = ""; }, 2500);
+    };
+    if (!sync) { done(tr("saved")); return; }
+    clearTimeout(saveNames.t); s.textContent = tr("syncSaving");
+    const sent = pending; pending = {};
+    try {
+      const r = await api({ action: "save", assignments: sent });
+      applyServer(r);
+      done(tr("syncSaved"));
+    } catch (e) {
+      mergePending(sent);                          // keep them for the next try
+      s.textContent = tr("syncSaveFail", { err: errText(e) });
+      if (e.code === "wrong_pin" || e.code === "not_claimed") dropSync(e);
+    }
+  }
+  function mergePending(older) {
+    Object.entries(older).forEach(([w, slots]) => Object.entries(slots).forEach(([k, v]) => {
+      pending[w] = pending[w] || {};
+      if (!(k in pending[w])) pending[w][k] = v;
+    }));
   }
   function getName(weekId, slot) { return (names[weekId] || {})[slot] || ""; }
   function setName(weekId, slot, value) {
     names[weekId] = names[weekId] || {};
     if (value) names[weekId][slot] = value; else delete names[weekId][slot];
+    pending[weekId] = pending[weekId] || {};
+    pending[weekId][slot] = value || "";
     if (!dirty) { dirty = true; updateSaveUI(); }
   }
 
@@ -344,9 +548,96 @@
   }
   // Enrolled members are the suggestions; until anyone is enrolled, names typed before are used.
   function refreshPeople() {
+    renderMemPanel();
+    runChecks();
     const set = new Set(cong.members.length ? cong.members : typedNames());
     const dl = document.getElementById("people");
     dl.innerHTML = [...set].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">`).join("");
+  }
+
+  // ---------------------------------------------------------------- checks
+  // Same name written differently, e.g. "Christopher Morata" / "Christopher Morata Sr."
+  const normName = n => String(n || "").toLowerCase().replace(/[.,]/g, " ").replace(/\s+/g, " ").trim();
+  function splitSuffix(n) {
+    const s = normName(n), m = s.match(/^(.*?)\s+(sr|jr|ii|iii|iv)$/);
+    return m ? { base: m[1], suf: m[2] } : { base: s, suf: "" };
+  }
+  function lev(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 9;
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++)
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  function similarMembers(list) {
+    const pairs = [];
+    const parts = list.map(splitSuffix);
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const A = parts[i], B = parts[j];
+      if (A.base === B.base) {
+        if (A.suf && B.suf && A.suf !== B.suf) continue;      // Sr. and Jr. are different people
+        pairs.push([list[i], list[j]]);
+      } else if (A.suf === B.suf && Math.min(A.base.length, B.base.length) >= 6 && lev(A.base, B.base) <= 2) {
+        pairs.push([list[i], list[j]]);                         // e.g. "Lowel" / "Lowell"
+      }
+    }
+    return pairs;
+  }
+  function dupMap() {
+    const m = new Map();
+    similarMembers(cong.members).forEach(([a, b]) => {
+      m.set(a, (m.get(a) || []).concat(b));
+      m.set(b, (m.get(b) || []).concat(a));
+    });
+    return m;
+  }
+  // Names in "Magmaepektibo sa Ministeryo" for each week: Map(normalized name -> {name, part, slot})
+  function ministryNames(w) {
+    const m = new Map();
+    w.sections.ministry.forEach(p => {
+      const r = roleFor(p);
+      const slots = r.slots === 1 ? ["p" + p.num] : Array.from({ length: r.slots }, (_, i) => "p" + p.num + "_" + i);
+      slots.forEach(s => {
+        const v = getName(w.id, s).trim();
+        const k = normName(v);
+        if (k && !m.has(k)) m.set(k, { name: v, part: p.num, slot: s });
+      });
+    });
+    return m;
+  }
+  function consecutiveMinistry() {
+    const out = [];
+    const maps = weeks.map(ministryNames);
+    for (let i = 0; i + 1 < weeks.length; i++) {
+      if (weeks[i + 1].date - weeks[i].date > 8 * 864e5) continue;   // a week is missing in between
+      maps[i].forEach((a, k) => {
+        const b = maps[i + 1].get(k);
+        if (b) out.push({ name: a.name, wa: weeks[i], a, wb: weeks[i + 1], b });
+      });
+    }
+    return out;
+  }
+  function runChecks() {
+    const box = document.getElementById("checks");
+    document.querySelectorAll("input.name.warn").forEach(el => { el.classList.remove("warn"); el.removeAttribute("title"); });
+    if (!box) return;
+    const wl = w => window.I18N.months(w.label);
+    const shown = new Set([...document.querySelectorAll("#sheets .week[data-week]")].map(e => e.dataset.week));
+    const items = [];
+    consecutiveMinistry().forEach(c => {
+      const mark = (w, x, other) => document.querySelectorAll(`input.name[data-week="${w.id}"][data-slot="${x.slot}"]`)
+        .forEach(el => { el.classList.add("warn"); el.title = tr("chkConsecTip", { other: wl(other) }); });
+      mark(c.wa, c.a, c.wb); mark(c.wb, c.b, c.wa);
+      if (shown.has(c.wa.id) || shown.has(c.wb.id))
+        items.push(tr("chkConsec", { name: c.name, a: wl(c.wa), pa: c.a.part, b: wl(c.wb), pb: c.b.part }));
+    });
+    similarMembers(cong.members).forEach(([a, b]) => items.push(tr("chkDup", { a, b })));
+    box.hidden = !items.length;
+    box.innerHTML = items.length ? `<b>⚠ ${esc(tr("chkTitle"))}</b><ul>${items.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
   }
 
   // ---------------------------------------------------------------- render
@@ -421,7 +712,7 @@
       rows.push(songRow(t, w.songs[2], `<span class="inline-name">${tr("prayer")}: ${input(w.id, "prayClose", tr("prayer"))}</span>`));
     }
 
-    return `<section class="week">
+    return `<section class="week" data-week="${esc(w.id)}">
       <div class="sheet-head"><div class="cong">${esc(CONFIG.congregation)}</div><div class="doc-title">${esc(tr("docTitle"))}</div></div>
       <table>${rows.join("")}</table></section>`;
   }
@@ -487,7 +778,7 @@
     for (let i = 0; i < list.length; i += per) pages.push(list.slice(i, i + per));
     const cols = per === 2 && L.orient === "landscape";
     const name = document.querySelector(`#paper option[value="${L.paper}"]`).textContent;
-    host.innerHTML = pages.map((pg, i) => `
+    host.innerHTML = `<div id="checks" class="checks no-print" style="width:${P.w}mm" hidden></div>` + pages.map((pg, i) => `
       <div class="page-wrap">
         <div class="page-cap">${esc(tr("pageCap", { paper: name, orient: tr(L.orient).toLowerCase(), i: i + 1, n: pages.length }))}</div>
         <div class="page" style="width:${P.w}mm;height:${P.h}mm;padding:${MARGIN}mm">
@@ -600,6 +891,7 @@
     // keep a duplicate field (same slot shown twice) in sync
     document.querySelectorAll(`input.name[data-week="${el.dataset.week}"][data-slot="${el.dataset.slot}"]`)
       .forEach(o => { if (o !== el) o.value = el.value; });
+    runChecks();
   });
   document.getElementById("sheets").addEventListener("change", refreshPeople);
 
@@ -634,14 +926,163 @@
     window.MW.saveCong(cong);
     $("congSaved").textContent = tr("saved");
     clearTimeout(saveCongNow.t); saveCongNow.t = setTimeout(() => $("congSaved").textContent = "", 1500);
+    if (sync) { clearTimeout(saveCongNow.push); saveCongNow.push = setTimeout(pushMembers, 600); }
   }
-  function addMembers(list) {
+  async function pushMembers() {
+    try {
+      await api({ action: "save", name: cong.congregation,
+        members: { members: cong.members, removed: cong.removed, gender: cong.gender } });
+      $("congSaved").textContent = tr("syncSaved");
+    } catch (e) {
+      $("congSaved").textContent = tr("syncSaveFail", { err: errText(e) });
+      if (e.code === "wrong_pin" || e.code === "not_claimed") dropSync(e);
+    }
+  }
+
+  // ---------------------------------------------------------------- congregation code (online)
+  // The code + PIN are kept on this device after connecting.
+  const SYNC_KEY = "jwmw-sync-v1";
+  let sync = load(SYNC_KEY, null);
+  const apiUrl = () => String(CONFIG.apiBase || "").replace(/\/+$/, "") + "/api/cong";
+  async function api(body) {
+    let res;
+    try {
+      res = await fetch(apiUrl(), body
+        ? { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(Object.assign({ code: sync && sync.code, pin: sync && sync.pin }, body)) }
+        : { cache: "no-store" });
+    } catch { const e = new Error("offline"); e.code = "offline"; throw e; }
+    let j = null;
+    try { j = await res.json(); } catch {}
+    if (!res.ok || !j || !j.ok) {
+      const e = new Error((j && j.error) || (res.status === 404 && !j ? "offline" : "http_" + res.status));
+      e.code = e.message; throw e;
+    }
+    return j;
+  }
+  function errText(e) {
+    const k = "err_" + (e && e.code);
+    const t = tr(k);
+    return t === k ? tr("err_other", { e: (e && e.code) || "?" }) : t;
+  }
+  // Put the server's copy into this device and show it. Unsaved typing stays on top.
+  function applyServer(r) {
+    const oldName = cong.congregation;
+    if (r.name && !window.MW.sameCong(r.name, oldName)) window.MW.switchCong(oldName, r.name, "new");
+    cong = { congregation: r.name || oldName, members: r.members.slice(), removed: r.removed.slice(), gender: Object.assign({}, r.gender) };
+    window.MW.saveCong(cong);
+    cong = window.MW.loadCong(window.__CONFIG);
+    window.MW.saveAssignments(cong.congregation, r.assignments);
+    names = JSON.parse(JSON.stringify(r.assignments));
+    Object.entries(pending).forEach(([w, slots]) => Object.entries(slots).forEach(([k, v]) => {
+      names[w] = names[w] || {};
+      if (v) names[w][k] = v; else delete names[w][k];
+    }));
+    applyCongName();
+    $("congName").value = cong.congregation;
+    renderMembers();
+    render();
+  }
+  function setSync(v) {
+    sync = v;
+    if (v) localStorage.setItem(SYNC_KEY, JSON.stringify(v)); else localStorage.removeItem(SYNC_KEY);
+    renderSync();
+  }
+  function dropSync(e) {
+    setSync(null);
+    syncMsg(tr("syncLost", { err: errText(e) }), "err");
+  }
+  function syncMsg(text, kind) { const m = $("syncMsg"); m.textContent = text || ""; m.className = "sync-msg " + (kind || ""); }
+  function renderSync() {
+    $("syncOn").hidden = !sync;
+    $("syncForms").hidden = !!sync;
+    $("syncCode").textContent = sync ? sync.code : "";
+  }
+  async function loadCodes() {
+    const sel = $("claimCode");
+    sel.innerHTML = `<option value="">${esc(tr("syncLoadingCodes"))}</option>`;
+    try {
+      const r = await api();
+      sel.innerHTML = r.codes.length
+        ? r.codes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")
+        : `<option value="">${esc(tr("syncNoCodes"))}</option>`;
+    } catch (e) {
+      sel.innerHTML = `<option value="">${esc(tr("syncNoCodes"))}</option>`;
+      syncMsg(errText(e), "err");
+    }
+  }
+  document.querySelectorAll("#syncForms .tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#syncForms .tabs button").forEach(x => x.classList.toggle("on", x === b));
+    document.querySelectorAll("#syncForms [data-pane]").forEach(p => p.hidden = p.dataset.pane !== b.dataset.tab);
+    syncMsg("");
+    if (b.dataset.tab === "claim") loadCodes();
+  });
+  async function busy(btn, fn) {
+    btn.disabled = true; syncMsg(tr("syncWorking"));
+    try { await fn(); } finally { btn.disabled = false; }
+  }
+  $("joinBtn").onclick = () => busy($("joinBtn"), async () => {
+    const code = $("joinCode").value.trim().toUpperCase(), pin = $("joinPin").value;
+    if (!code || !pin) { syncMsg(""); $(code ? "joinPin" : "joinCode").focus(); return; }
+    if (dirty && !confirm(tr("syncJoinConfirm"))) { syncMsg(""); return; }
+    try {
+      const prev = sync; sync = { code, pin };
+      let r;
+      try { r = await api({ action: "load" }); } catch (e) { sync = prev; throw e; }
+      pending = {}; dirty = false; updateSaveUI();
+      setSync({ code, pin });
+      applyServer(r);
+      $("joinPin").value = "";
+      syncMsg(tr("syncDoneJoin"), "ok");
+    } catch (e) { syncMsg(errText(e), "err"); }
+  });
+  $("joinPin").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("joinBtn").click(); } });
+  $("claimBtn").onclick = () => busy($("claimBtn"), async () => {
+    const code = $("claimCode").value, pin = $("claimPin").value;
+    if (!code) { syncMsg(tr("syncNoCodes"), "err"); return; }
+    if (pin.length < 6) { syncMsg(tr("err_pin_short"), "err"); $("claimPin").focus(); return; }
+    if (pin !== $("claimPin2").value) { syncMsg(tr("err_pin_mismatch"), "err"); $("claimPin2").focus(); return; }
+    if (!cong.congregation) { syncMsg(tr("err_name_missing"), "err"); $("congName").focus(); return; }
+    window.MW.saveAssignments(cong.congregation, names);
+    try {
+      const r = await api({ action: "claim", code, pin, name: cong.congregation,
+        data: { members: cong.members, removed: cong.removed, gender: cong.gender, assignments: names } });
+      pending = {}; dirty = false; updateSaveUI();
+      setSync({ code, pin });
+      applyServer(r);
+      $("claimPin").value = $("claimPin2").value = "";
+      syncMsg(tr("syncDoneClaim", { code }), "ok");
+    } catch (e) { syncMsg(errText(e), "err"); if (e.code === "taken") loadCodes(); }
+  });
+  $("syncOff").onclick = () => {
+    if (!confirm(tr("syncOffConfirm", { code: sync.code }))) return;
+    setSync(null); syncMsg("");
+  };
+  async function refreshFromServer(showMsg) {
+    if (!sync) return;
+    try {
+      const r = await api({ action: "load" });
+      if (!dirty) pending = {};
+      applyServer(r);
+      if (showMsg) syncMsg(tr("syncDoneJoin"), "ok");
+    } catch (e) {
+      if (e.code === "wrong_pin" || e.code === "not_claimed") dropSync(e);
+      else if (showMsg) syncMsg(errText(e), "err");
+    }
+  }
+  $("syncRefresh").onclick = () => busy($("syncRefresh"), () => refreshFromServer(true));
+  // Pick up what others typed when coming back to this tab (only if nothing is unsaved here).
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && sync && !dirty && !$("congDlg").open) refreshFromServer(false);
+  });
+  function addMembers(list, g) {
     const have = new Set(cong.members.map(n => n.toLowerCase()));
     let added = 0;
     list.forEach(raw => {
       const n = String(raw).trim().replace(/\s+/g, " ");
       if (!n || have.has(n.toLowerCase())) return;
       have.add(n.toLowerCase()); cong.members.push(n); added++;
+      if (g) cong.gender[n.toLowerCase()] = g;
       cong.removed = cong.removed.filter(r => r.toLowerCase() !== n.toLowerCase());
     });
     cong.members.sort((a, b) => a.localeCompare(b));
@@ -651,11 +1092,43 @@
   function renderMembers() {
     const q = $("memFilter").value.trim().toLowerCase();
     const list = cong.members.filter(n => n.toLowerCase().includes(q));
+    const dups = dupMap();
     $("memCount").textContent = "(" + cong.members.length + ")";
     $("memList").innerHTML = list.length
-      ? list.map(n => `<li><span>${esc(n)}</span><button type="button" data-del="${esc(n)}" title="${esc(tr("remove"))}">&times;</button></li>`).join("")
+      ? list.map(n => {
+          const g = cong.gender[n.toLowerCase()];
+          const d = dups.get(n);
+          return `<li${d ? ` class="dup" title="${esc(tr("chkDupTip", { other: d.join(", ") }))}"` : ""}><span>${esc(n)}</span>` +
+            `<span class="gsel" title="${esc(tr("genderTitle"))}">` +
+            `<button type="button" data-g="m" data-name="${esc(n)}" class="${g === "m" ? "on" : ""}" title="${esc(tr("male"))}">${tr("maleShort")}</button>` +
+            `<button type="button" data-g="f" data-name="${esc(n)}" class="${g === "f" ? "on" : ""}" title="${esc(tr("female"))}">${tr("femaleShort")}</button></span>` +
+            `<button type="button" data-del="${esc(n)}" title="${esc(tr("remove"))}">&times;</button></li>`;
+        }).join("")
       : `<li class="none">${cong.members.length ? tr("noneFound") : tr("noMembers")}</li>`;
   }
+
+  // Enrolled members under the calendar, split into male / female.
+  function renderMemPanel() {
+    const el = $("memPanel"); if (!el) return;
+    const groups = { m: [], f: [], u: [] };
+    cong.members.forEach(n => groups[cong.gender[n.toLowerCase()] || "u"].push(n));
+    const dups = dupMap();
+    const dupPairs = similarMembers(cong.members);
+    const grp = (k, label) => !groups[k].length ? "" :
+      `<div class="mp-grp ${k}"><h4><i></i>${esc(label)}<span>${groups[k].length}</span></h4>` +
+      `<ul>${groups[k].map(n => dups.has(n)
+        ? `<li class="dup" title="${esc(tr("chkDupTip", { other: dups.get(n).join(", ") }))}">${esc(n)}</li>`
+        : `<li title="${esc(n)}">${esc(n)}</li>`).join("")}</ul>` +
+      (k === "u" ? `<p class="mp-hint">${esc(tr("unsetHint"))}</p>` : "") + `</div>`;
+    el.innerHTML =
+      `<div class="mp-head"><b>${esc(tr("members"))}</b><span class="muted">(${cong.members.length})</span>` +
+      `<button type="button" data-edit>${esc(tr("editMembers"))}</button></div>` +
+      dupPairs.map(([a, b]) => `<p class="mp-warn">⚠ ${esc(tr("chkDup", { a, b }))}</p>`).join("") +
+      (cong.members.length
+        ? grp("m", tr("male")) + grp("f", tr("female")) + grp("u", tr("genderUnset"))
+        : `<p class="mp-empty">${esc(tr("noMembersSide"))}</p>`);
+  }
+  $("memPanel").addEventListener("click", e => { if (e.target.closest("[data-edit]")) $("congBtn").click(); });
 
   $("congBtn").onclick = () => {
     $("congName").value = cong.congregation || CONFIG.congregation;
@@ -674,7 +1147,8 @@
     }
     if (dirty) saveNames();                              // keep the old congregation's work
     window.MW.saveCong(cong);                            // store its full member list under the old name
-    const isNew = confirm(tr("congNewConfirm", { old: oldName, new: newName }));
+    // Connected to a code: the code belongs to one congregation, so this is a rename.
+    const isNew = sync ? false : confirm(tr("congNewConfirm", { old: oldName, new: newName }));
     window.MW.switchCong(oldName, newName, isNew ? "new" : "rename");
     cong = window.MW.loadCong(window.__CONFIG);
     if (!isNew) window.MW.saveCong(cong);
@@ -684,17 +1158,25 @@
     renderMembers();
     render();
     $("congSaved").textContent = tr(isNew ? "congSwitched" : "congRenamed");
+    if (sync) pushMembers();
   });
   $("congName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("congName").blur(); } });
   function applyCongName() {
     CONFIG.congregation = cong.congregation || "KAPALONG PROPER CONGREGATION";
     document.querySelectorAll(".cong").forEach(el => el.textContent = CONFIG.congregation);
   }
-  const addOne = () => { addMembers([$("memNew").value]); $("memNew").value = ""; $("memNew").focus(); };
+  const addOne = () => {
+    const n = $("memNew").value.trim().replace(/\s+/g, " ");
+    if (!n) return;
+    const exact = cong.members.some(m => m.toLowerCase() === n.toLowerCase());
+    const similar = exact ? [] : similarMembers(cong.members.concat(n)).filter(p => p.includes(n)).map(p => p[0] === n ? p[1] : p[0]);
+    if (similar.length && !confirm(tr("chkDupAdd", { name: n, other: similar.join(", ") }))) { $("memNew").focus(); return; }
+    addMembers([n], $("memGender").value); $("memNew").value = ""; $("memNew").focus();
+  };
   $("memAdd").onclick = addOne;
   $("memNew").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addOne(); } });
   $("memBulkAdd").onclick = () => {
-    const n = addMembers($("memBulk").value.split(/\r?\n|;/));
+    const n = addMembers($("memBulk").value.split(/\r?\n|;/), $("memBulkGender").value);
     $("memBulk").value = "";
     $("congSaved").textContent = tr("namesAdded", { n });
   };
@@ -704,9 +1186,17 @@
   };
   $("memFilter").addEventListener("input", renderMembers);
   $("memList").addEventListener("click", e => {
+    const gb = e.target.closest("button[data-g]");
+    if (gb) {
+      const k = gb.dataset.name.toLowerCase();
+      if (cong.gender[k] === gb.dataset.g) delete cong.gender[k]; else cong.gender[k] = gb.dataset.g;
+      saveCongNow(); renderMembers(); renderMemPanel();
+      return;
+    }
     const b = e.target.closest("button[data-del]"); if (!b) return;
     const n = b.dataset.del;
     cong.members = cong.members.filter(x => x !== n);
+    delete cong.gender[n.toLowerCase()];
     cong.removed.push(n);
     saveCongNow(); renderMembers(); refreshPeople();
   });
@@ -739,6 +1229,8 @@
   buildWeeks();
   fillPicker();
   render();
+  renderSync();
+  refreshFromServer(false);
 })();
 </script>
 </body>

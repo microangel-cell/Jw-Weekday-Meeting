@@ -12,3 +12,6 @@ desktop.ini
 *.bak
 _test.html
 midweek-names-*.json
+
+# Dependencies for the Netlify Function
+node_modules/

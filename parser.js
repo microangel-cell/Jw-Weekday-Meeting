@@ -227,16 +227,23 @@
       const v = cleanName(n);
       if (v && !set.has(v.toLowerCase())) set.set(v.toLowerCase(), v);
     });
+    // gender: { "lowercase name": "m" | "f" }
+    const gender = {};
+    const fileGender = congKey(name) === congKey(config.congregation) ? (config.gender || {}) : {};
+    [fileGender, rec.gender || {}].forEach(g => Object.keys(g).forEach(k => {
+      if (g[k] === "m" || g[k] === "f") gender[cleanName(k).toLowerCase()] = g[k];
+    }));
     return {
       congregation: name,
       members: [...set.values()].sort((a, b) => a.localeCompare(b)),
-      removed: rec.removed || []
+      removed: rec.removed || [],
+      gender
     };
   }
   function saveCong(c) {
     const s = readCongStore();
     s.current = c.congregation;
-    s.byCong[congKey(c.congregation)] = { members: c.members || [], removed: c.removed || [] };
+    s.byCong[congKey(c.congregation)] = { members: c.members || [], removed: c.removed || [], gender: c.gender || {} };
     writeCongStore(s);
   }
 
