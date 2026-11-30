@@ -275,27 +275,6 @@
   #memList li.none { color: #6a717c; font-size: 13px; justify-content: center; }
   #congDlg #memList li button { border: none; background: none; color: #a01818; font-size: 16px; padding: 0 4px; }
   .dlg-foot { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-  /* congregation code */
-  .sync { margin: 2px 0 6px; padding: 10px 12px 12px; background: #f5f8fc; border: 1px solid #d6e0ec; border-radius: 8px; }
-  .sync .fld { margin-top: 0; }
-  .sync-on { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
-  .sync-on .ok { color: #2a7a2a; font-weight: 700; }
-  .sync-on code { font: 700 14px/1 Consolas, monospace; background: #fff; border: 1px solid #c9d6e4; border-radius: 5px; padding: 4px 8px; letter-spacing: .5px; }
-  .sync-on .sp { flex: 1; }
-  .sync [hidden] { display: none !important; }
-  .sync .addrow select { flex: 1; }
-  .tabs { display: flex; gap: 0; margin-bottom: 8px; }
-  #congDlg .tabs button { border-radius: 0; flex: 1; background: #fff; }
-  #congDlg .tabs button:first-child { border-radius: 6px 0 0 6px; }
-  #congDlg .tabs button:last-child { border-radius: 0 6px 6px 0; border-left: none; }
-  #congDlg .tabs button.on { background: var(--bahandi); border-color: var(--bahandi); color: #fff; }
-  .sync .addrow + .addrow { margin-top: 6px; }
-  .sync .addrow input, .sync .addrow select { min-width: 0; }
-  #congDlg .sync .go { background: var(--bahandi); color: #fff; border-color: var(--bahandi); white-space: nowrap; }
-  .sync-msg { margin: 8px 0 0; font-size: 12.5px; }
-  .sync-msg:empty { display: none; }
-  .sync-msg.err { color: #a01818; }
-  .sync-msg.ok { color: #2a7a2a; }
   #congDlg select { font: inherit; font-size: 13.5px; padding: 6px 8px; border: 1px solid #b9bfc8; border-radius: 6px; }
   #memList li > span:first-child { flex: 1; min-width: 0; }
   .gsel { display: inline-flex; margin-right: 6px; }
@@ -385,40 +364,6 @@
     <h2 data-i18n="cong">Kongregasyon</h2>
     <button value="close" data-i18n-aria="close" aria-label="Sirad-i">&times;</button>
   </form>
-  <section class="sync" id="syncBox">
-    <div class="fld"><span data-i18n="syncTitle">Code sa kongregasyon</span>
-      <span class="muted small" data-i18n="syncHint">— aron maablihan sa ubang device, ug panalipdan sa PIN</span></div>
-    <div id="syncOn" class="sync-on" hidden>
-      <span class="ok">✓</span><span data-i18n="syncConnected">Konektado sa code</span> <code id="syncCode"></code>
-      <span class="sp"></span>
-      <button type="button" id="syncRefresh" data-i18n="syncRefresh">I-refresh</button>
-      <button type="button" id="syncOff" data-i18n="syncOff">Idiskonekta</button>
-    </div>
-    <div id="syncForms">
-      <div class="tabs">
-        <button type="button" data-tab="join" class="on" data-i18n="syncTabJoin">Naa na koy code</button>
-        <button type="button" data-tab="claim" data-i18n="syncTabClaim">Pili ug bag-ong code</button>
-      </div>
-      <div data-pane="join">
-        <div class="addrow">
-          <input type="text" id="joinCode" data-i18n-ph="syncCodePh" placeholder="Code" autocomplete="off" autocapitalize="characters">
-          <input type="password" id="joinPin" data-i18n-ph="syncPinPh" placeholder="PIN" autocomplete="current-password">
-          <button type="button" id="joinBtn" class="go" data-i18n="syncJoin">Konektar</button>
-        </div>
-      </div>
-      <div data-pane="claim" hidden>
-        <div class="addrow"><select id="claimCode"></select></div>
-        <div class="addrow">
-          <input type="password" id="claimPin" data-i18n-ph="syncPin1Ph" placeholder="Bag-ong PIN (6 o labaw)" autocomplete="new-password">
-          <input type="password" id="claimPin2" data-i18n-ph="syncPin2Ph" placeholder="Usba pagsulat ang PIN" autocomplete="new-password">
-        </div>
-        <div class="addrow"><button type="button" id="claimBtn" class="go" data-i18n="syncClaim">Gamita kini nga code</button></div>
-        <p class="muted small" data-i18n="syncClaimNote"></p>
-      </div>
-    </div>
-    <p id="syncMsg" class="sync-msg"></p>
-  </section>
-
   <label class="fld"><span data-i18n="congName">Ngalan sa kongregasyon</span>
     <input type="text" id="congName" placeholder="e.g. KAPALONG PROPER CONGREGATION">
   </label>
@@ -460,9 +405,9 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261201005829"></script>
-<script src="i18n.js?v=20261201005829"></script>
-<script src="parser.js?v=20261201005829"></script>
+<script src="schedules.js?v=20261201012023"></script>
+<script src="i18n.js?v=20261201012023"></script>
+<script src="parser.js?v=20261201012023"></script>
 <script>
 (function () {
   "use strict";
@@ -503,41 +448,18 @@
     s.classList.toggle("dirty", dirty);
     if (dirty) { clearTimeout(saveNames.t); s.textContent = tr("unsaved"); }
   }
-  // Slots changed since the last save (sent to the server when connected to a code).
-  let pending = {};
-  async function saveNames() {
+  function saveNames() {
     window.MW.saveAssignments(cong.congregation, names);
+    dirty = false;
+    updateSaveUI();
     const s = document.getElementById("saved");
-    const done = text => {
-      dirty = false; updateSaveUI();
-      s.textContent = text;
-      clearTimeout(saveNames.t); saveNames.t = setTimeout(() => { if (!dirty) s.textContent = ""; }, 2500);
-    };
-    if (!sync) { done(tr("saved")); return; }
-    clearTimeout(saveNames.t); s.textContent = tr("syncSaving");
-    const sent = pending; pending = {};
-    try {
-      const r = await api({ action: "save", assignments: sent });
-      applyServer(r);
-      done(tr("syncSaved"));
-    } catch (e) {
-      mergePending(sent);                          // keep them for the next try
-      s.textContent = tr("syncSaveFail", { err: errText(e) });
-      if (e.code === "wrong_pin" || e.code === "not_claimed") dropSync(e);
-    }
-  }
-  function mergePending(older) {
-    Object.entries(older).forEach(([w, slots]) => Object.entries(slots).forEach(([k, v]) => {
-      pending[w] = pending[w] || {};
-      if (!(k in pending[w])) pending[w][k] = v;
-    }));
+    s.textContent = tr("saved");
+    clearTimeout(saveNames.t); saveNames.t = setTimeout(() => { if (!dirty) s.textContent = ""; }, 2000);
   }
   function getName(weekId, slot) { return (names[weekId] || {})[slot] || ""; }
   function setName(weekId, slot, value) {
     names[weekId] = names[weekId] || {};
     if (value) names[weekId][slot] = value; else delete names[weekId][slot];
-    pending[weekId] = pending[weekId] || {};
-    pending[weekId][slot] = value || "";
     if (!dirty) { dirty = true; updateSaveUI(); }
   }
 
@@ -926,155 +848,7 @@
     window.MW.saveCong(cong);
     $("congSaved").textContent = tr("saved");
     clearTimeout(saveCongNow.t); saveCongNow.t = setTimeout(() => $("congSaved").textContent = "", 1500);
-    if (sync) { clearTimeout(saveCongNow.push); saveCongNow.push = setTimeout(pushMembers, 600); }
   }
-  async function pushMembers() {
-    try {
-      await api({ action: "save", name: cong.congregation,
-        members: { members: cong.members, removed: cong.removed, gender: cong.gender } });
-      $("congSaved").textContent = tr("syncSaved");
-    } catch (e) {
-      $("congSaved").textContent = tr("syncSaveFail", { err: errText(e) });
-      if (e.code === "wrong_pin" || e.code === "not_claimed") dropSync(e);
-    }
-  }
-
-  // ---------------------------------------------------------------- congregation code (online)
-  // The code + PIN are kept on this device after connecting.
-  const SYNC_KEY = "jwmw-sync-v1";
-  let sync = load(SYNC_KEY, null);
-  const apiUrl = () => String(CONFIG.apiBase || "").replace(/\/+$/, "") + "/api/cong";
-  async function api(body) {
-    let res;
-    try {
-      res = await fetch(apiUrl(), body
-        ? { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(Object.assign({ code: sync && sync.code, pin: sync && sync.pin }, body)) }
-        : { cache: "no-store" });
-    } catch { const e = new Error("offline"); e.code = "offline"; throw e; }
-    let j = null;
-    try { j = await res.json(); } catch {}
-    if (!res.ok || !j || !j.ok) {
-      const e = new Error((j && j.error) || (res.status === 404 && !j ? "offline" : "http_" + res.status));
-      e.code = e.message; throw e;
-    }
-    return j;
-  }
-  function errText(e) {
-    const k = "err_" + (e && e.code);
-    const t = tr(k);
-    return t === k ? tr("err_other", { e: (e && e.code) || "?" }) : t;
-  }
-  // Put the server's copy into this device and show it. Unsaved typing stays on top.
-  function applyServer(r) {
-    const oldName = cong.congregation;
-    if (r.name && !window.MW.sameCong(r.name, oldName)) window.MW.switchCong(oldName, r.name, "new");
-    cong = { congregation: r.name || oldName, members: r.members.slice(), removed: r.removed.slice(), gender: Object.assign({}, r.gender) };
-    window.MW.saveCong(cong);
-    cong = window.MW.loadCong(window.__CONFIG);
-    window.MW.saveAssignments(cong.congregation, r.assignments);
-    names = JSON.parse(JSON.stringify(r.assignments));
-    Object.entries(pending).forEach(([w, slots]) => Object.entries(slots).forEach(([k, v]) => {
-      names[w] = names[w] || {};
-      if (v) names[w][k] = v; else delete names[w][k];
-    }));
-    applyCongName();
-    $("congName").value = cong.congregation;
-    renderMembers();
-    render();
-  }
-  function setSync(v) {
-    sync = v;
-    if (v) localStorage.setItem(SYNC_KEY, JSON.stringify(v)); else localStorage.removeItem(SYNC_KEY);
-    renderSync();
-  }
-  function dropSync(e) {
-    setSync(null);
-    syncMsg(tr("syncLost", { err: errText(e) }), "err");
-  }
-  function syncMsg(text, kind) { const m = $("syncMsg"); m.textContent = text || ""; m.className = "sync-msg " + (kind || ""); }
-  function renderSync() {
-    $("syncOn").hidden = !sync;
-    $("syncForms").hidden = !!sync;
-    $("syncCode").textContent = sync ? sync.code : "";
-  }
-  async function loadCodes() {
-    const sel = $("claimCode");
-    sel.innerHTML = `<option value="">${esc(tr("syncLoadingCodes"))}</option>`;
-    try {
-      const r = await api();
-      sel.innerHTML = r.codes.length
-        ? r.codes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")
-        : `<option value="">${esc(tr("syncNoCodes"))}</option>`;
-    } catch (e) {
-      sel.innerHTML = `<option value="">${esc(tr("syncNoCodes"))}</option>`;
-      syncMsg(errText(e), "err");
-    }
-  }
-  document.querySelectorAll("#syncForms .tabs button").forEach(b => b.onclick = () => {
-    document.querySelectorAll("#syncForms .tabs button").forEach(x => x.classList.toggle("on", x === b));
-    document.querySelectorAll("#syncForms [data-pane]").forEach(p => p.hidden = p.dataset.pane !== b.dataset.tab);
-    syncMsg("");
-    if (b.dataset.tab === "claim") loadCodes();
-  });
-  async function busy(btn, fn) {
-    btn.disabled = true; syncMsg(tr("syncWorking"));
-    try { await fn(); } finally { btn.disabled = false; }
-  }
-  $("joinBtn").onclick = () => busy($("joinBtn"), async () => {
-    const code = $("joinCode").value.trim().toUpperCase(), pin = $("joinPin").value;
-    if (!code || !pin) { syncMsg(""); $(code ? "joinPin" : "joinCode").focus(); return; }
-    if (dirty && !confirm(tr("syncJoinConfirm"))) { syncMsg(""); return; }
-    try {
-      const prev = sync; sync = { code, pin };
-      let r;
-      try { r = await api({ action: "load" }); } catch (e) { sync = prev; throw e; }
-      pending = {}; dirty = false; updateSaveUI();
-      setSync({ code, pin });
-      applyServer(r);
-      $("joinPin").value = "";
-      syncMsg(tr("syncDoneJoin"), "ok");
-    } catch (e) { syncMsg(errText(e), "err"); }
-  });
-  $("joinPin").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("joinBtn").click(); } });
-  $("claimBtn").onclick = () => busy($("claimBtn"), async () => {
-    const code = $("claimCode").value, pin = $("claimPin").value;
-    if (!code) { syncMsg(tr("syncNoCodes"), "err"); return; }
-    if (pin.length < 6) { syncMsg(tr("err_pin_short"), "err"); $("claimPin").focus(); return; }
-    if (pin !== $("claimPin2").value) { syncMsg(tr("err_pin_mismatch"), "err"); $("claimPin2").focus(); return; }
-    if (!cong.congregation) { syncMsg(tr("err_name_missing"), "err"); $("congName").focus(); return; }
-    window.MW.saveAssignments(cong.congregation, names);
-    try {
-      const r = await api({ action: "claim", code, pin, name: cong.congregation,
-        data: { members: cong.members, removed: cong.removed, gender: cong.gender, assignments: names } });
-      pending = {}; dirty = false; updateSaveUI();
-      setSync({ code, pin });
-      applyServer(r);
-      $("claimPin").value = $("claimPin2").value = "";
-      syncMsg(tr("syncDoneClaim", { code }), "ok");
-    } catch (e) { syncMsg(errText(e), "err"); if (e.code === "taken") loadCodes(); }
-  });
-  $("syncOff").onclick = () => {
-    if (!confirm(tr("syncOffConfirm", { code: sync.code }))) return;
-    setSync(null); syncMsg("");
-  };
-  async function refreshFromServer(showMsg) {
-    if (!sync) return;
-    try {
-      const r = await api({ action: "load" });
-      if (!dirty) pending = {};
-      applyServer(r);
-      if (showMsg) syncMsg(tr("syncDoneJoin"), "ok");
-    } catch (e) {
-      if (e.code === "wrong_pin" || e.code === "not_claimed") dropSync(e);
-      else if (showMsg) syncMsg(errText(e), "err");
-    }
-  }
-  $("syncRefresh").onclick = () => busy($("syncRefresh"), () => refreshFromServer(true));
-  // Pick up what others typed when coming back to this tab (only if nothing is unsaved here).
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && sync && !dirty && !$("congDlg").open) refreshFromServer(false);
-  });
   function addMembers(list, g) {
     const have = new Set(cong.members.map(n => n.toLowerCase()));
     let added = 0;
@@ -1147,8 +921,7 @@
     }
     if (dirty) saveNames();                              // keep the old congregation's work
     window.MW.saveCong(cong);                            // store its full member list under the old name
-    // Connected to a code: the code belongs to one congregation, so this is a rename.
-    const isNew = sync ? false : confirm(tr("congNewConfirm", { old: oldName, new: newName }));
+    const isNew = confirm(tr("congNewConfirm", { old: oldName, new: newName }));
     window.MW.switchCong(oldName, newName, isNew ? "new" : "rename");
     cong = window.MW.loadCong(window.__CONFIG);
     if (!isNew) window.MW.saveCong(cong);
@@ -1158,7 +931,6 @@
     renderMembers();
     render();
     $("congSaved").textContent = tr(isNew ? "congSwitched" : "congRenamed");
-    if (sync) pushMembers();
   });
   $("congName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("congName").blur(); } });
   function applyCongName() {
@@ -1229,8 +1001,6 @@
   buildWeeks();
   fillPicker();
   render();
-  renderSync();
-  refreshFromServer(false);
 })();
 </script>
 </body>

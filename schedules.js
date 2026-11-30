@@ -36,9 +36,6 @@ setConfig({
   openingMinutes: 8,
   songMinutes: 5,
   hallLabel: "Main Hall",
-  // Where the congregation-code backend runs. Leave "" on Netlify.
-  // For a copy on GitHub Pages, put the Netlify address, e.g. "https://your-site.netlify.app"
-  apiBase: "",
   // Enrolled members (suggested while typing). gender: m = lalaki, f = babaye
   names: [
     "Anita Capisnon",
