@@ -262,8 +262,11 @@
   .desc .vid { color: var(--link); }
   .bullet { color: var(--ink); }
 
-  .namebox { display: flex; gap: 4px; align-items: center; }
-  .namebox span.sep { color: #777; }
+  .namebox { display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: center; }
+  .namebox span.sep { color: #777; margin-left: 4px; }
+  .namebox .nm { display: inline-flex; align-items: center; max-width: 100%; }
+  /* Boxes that hold one of several names grow with the name; a long pair wraps to two lines. */
+  input.name.fit { flex: 0 1 auto; width: 108px; min-width: 70px; max-width: 100%; }
   input.name {
     flex: 1; min-width: 0; width: 100%;
     font: inherit; font-size: 13.5px;
@@ -274,6 +277,7 @@
   input.name::placeholder { color: #aab; font-style: italic; }
   .inline-name { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
   .inline-name input.name { width: 170px; flex: none; }
+  .inline-name input.name.fit { min-width: 170px; }
 
   /* ---------- congregation dialog ---------- */
   dialog#congDlg {
@@ -434,9 +438,9 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261201015933"></script>
-<script src="i18n.js?v=20261201015933"></script>
-<script src="parser.js?v=20261201015933"></script>
+<script src="schedules.js?v=20261201020600"></script>
+<script src="i18n.js?v=20261201020600"></script>
+<script src="parser.js?v=20261201020600"></script>
 <script>
 (function () {
   "use strict";
@@ -612,16 +616,19 @@
   function descHtml(d) {
     return esc(d).replace(/I-play ang VIDEO/g, '<span class="vid">I-play ang VIDEO</span>');
   }
-  function input(weekId, slot, placeholder) {
-    return `<input class="name" list="people" data-week="${esc(weekId)}" data-slot="${esc(slot)}"
+  function input(weekId, slot, placeholder, fit) {
+    return `<input class="name${fit ? " fit" : ""}" list="people" data-week="${esc(weekId)}" data-slot="${esc(slot)}"
       value="${esc(getName(weekId, slot))}" placeholder="${esc(placeholder || "")}" autocomplete="off">`;
   }
   function nameBox(weekId, slotBase, count, roleLabel) {
     if (count === 1) return `<div class="namebox">${input(weekId, slotBase, tr("name"))}</div>`;
     const ph = String(roleLabel || "").replace(/:$/, "").split("/");
     const parts = [];
-    for (let i = 0; i < count; i++) parts.push(input(weekId, slotBase + "_" + i, ph[i] || tr("name")));
-    return `<div class="namebox">${parts.join('<span class="sep">/</span>')}</div>`;
+    for (let i = 0; i < count; i++) {
+      const box = input(weekId, slotBase + "_" + i, ph[i] || tr("name"), true);
+      parts.push(`<span class="nm">${box}${i < count - 1 ? '<span class="sep">/</span>' : ""}</span>`);
+    }
+    return `<div class="namebox">${parts.join("")}</div>`;
   }
 
   const SEC = {
@@ -643,7 +650,7 @@
 
     const hasParts = w.sections.bahandi.length + w.sections.ministry.length + w.sections.life.length > 0;
     if (hasParts) {
-      rows.push(songRow(t, w.songs[0], `<span class="inline-name">${tr("prayer")}: ${input(w.id, "prayOpen", tr("prayer"))}</span>`));
+      rows.push(songRow(t, w.songs[0], `<span class="inline-name">${tr("prayer")}: ${input(w.id, "prayOpen", tr("prayer"), true)}</span>`));
       t += CONFIG.openingMinutes;
       rows.push(`<tr><td class="time">${fmt(t)}</td><td class="part" colspan="3"><span class="bullet">•</span> ${tr("intro")} <span class="min">(1 ${tr("min")})</span></td></tr>`);
       t += 1;
@@ -674,7 +681,7 @@
 
       rows.push(`<tr><td class="time">${fmt(t)}</td><td class="part" colspan="3">${tr("concl")} <span class="min">(3 ${tr("min")})</span></td></tr>`);
       t += 3;
-      rows.push(songRow(t, w.songs[2], `<span class="inline-name">${tr("prayer")}: ${input(w.id, "prayClose", tr("prayer"))}</span>`));
+      rows.push(songRow(t, w.songs[2], `<span class="inline-name">${tr("prayer")}: ${input(w.id, "prayClose", tr("prayer"), true)}</span>`));
     }
 
     const mark = getName(w.id, "_mark");
@@ -762,6 +769,7 @@
     if (list[0]) calMonth = new Date(list[0].date.getFullYear(), list[0].date.getMonth(), 1);
     renderCal(list);
     document.getElementById("pageSize").textContent = `@page { size: ${P.w}mm ${P.h}mm; margin: 0; }`;
+    fitAllInputs();
     fitPages();
     refreshPeople();
   }
@@ -880,6 +888,15 @@
     });
   }
 
+  // ---------------------------------------------------------------- name box sizing
+  // Size a name box to its own text, measured in place (the page is zoomed to fit the paper).
+  function fitInput(el) {
+    if (!el.value) { el.style.width = ""; return; }          // empty: CSS min-width shows the placeholder
+    el.style.width = "1px";
+    el.style.width = (el.scrollWidth + 6) + "px";
+  }
+  function fitAllInputs() { document.querySelectorAll("#sheets input.name.fit").forEach(fitInput); }
+
   // ---------------------------------------------------------------- events
   document.getElementById("sheets").addEventListener("input", e => {
     const el = e.target;
@@ -887,7 +904,8 @@
     setName(el.dataset.week, el.dataset.slot, el.value.trim());
     // keep a duplicate field (same slot shown twice) in sync
     document.querySelectorAll(`input.name[data-week="${el.dataset.week}"][data-slot="${el.dataset.slot}"]`)
-      .forEach(o => { if (o !== el) o.value = el.value; });
+      .forEach(o => { if (o !== el) o.value = el.value; if (o.classList.contains("fit")) fitInput(o); });
+    clearTimeout(fitAllInputs.t); fitAllInputs.t = setTimeout(fitPages, 150);   // a wrapped pair can make the page taller
     runChecks();
   });
   document.getElementById("sheets").addEventListener("change", refreshPeople);
@@ -914,7 +932,7 @@
       render();
     });
   });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPages);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitAllInputs(); fitPages(); });
   window.addEventListener("beforeprint", fitPages);
 
   // ---------------------------------------------------------------- congregation
