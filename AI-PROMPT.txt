@@ -1,0 +1,92 @@
+You are converting a Cebuano "Atong Kristohanong Kinabuhi ug Ministeryo — Workbook sa Tigom" (meeting workbook, attached as PDF or pasted text) into a strict plain-text format that a website reads automatically. Follow every rule exactly. Output ONLY the converted text inside one code block — no explanations before or after.
+
+=== OUTPUT FORMAT ===
+
+WORKBOOK: <MONTH-MONTH YEAR exactly as on the cover, e.g. MARSO-ABRIL 2027>
+
+WEEK: <WEEK DATES> | <BIBLE READING>
+Awit <opening song number> ug Pag-ampo
+BAHANDI
+1. <title> (<N> min.)
+2. Espirituwal nga mga Bahandi (10 min.)
+3. Pagbasa sa Bibliya (4 min.) <reading reference and study point, e.g. Eze 28:11-19 (th tun-anan 5)>
+MINISTERYO
+4. <title> (<N> min.) <description>
+5. <title> (<N> min.) <description>
+...
+KRISTOHANONG
+Awit <middle song number>
+<n>. <title> (<N> min.) <short description>
+<n>. Pagtuon sa Kongregasyon sa Bibliya (30 min.) <material, e.g. wcg kap. 28>
+Awit <closing song number> ug Pag-ampo
+
+(blank line, then the next WEEK: block, and so on for every week in the workbook)
+
+=== RULES ===
+
+1. One WORKBOOK: line at the very top. It must contain the 4-digit year.
+2. Every week starts with "WEEK: " then the dates in CAPITALS, a space, a pipe "|", a space, then the Bible reading in CAPITALS.
+   Examples:
+   WEEK: MARSO 1-7 | EZEQUIEL 27-28
+   WEEK: MARSO 29–ABRIL 4 | EZEQUIEL 33
+   WEEK: DISYEMBRE 28–ENERO 3 | EZEQUIEL 9-10
+   Month names must be the Cebuano ones: ENERO, PEBRERO, MARSO, ABRIL, MAYO, HUNYO, HULYO, AGOSTO, SEPTIYEMBRE, OKTUBRE, NOBYEMBRE, DISYEMBRE.
+3. Exactly THREE "Awit" lines per week, in this order:
+   - opening song: right after the WEEK: line ("Awit 123 ug Pag-ampo")
+   - middle song: right after the KRISTOHANONG line ("Awit 114")
+   - closing song: after the last part ("Awit 8 ug Pag-ampo")
+4. Section heading lines are exactly these single words, in capitals, on their own line:
+   BAHANDI   (= Bahandi Gikan sa Pulong sa Diyos)
+   MINISTERYO   (= Magmaepektibo sa Ministeryo)
+   KRISTOHANONG   (= Kristohanong Pagkinabuhi)
+5. Every part is ONE line: number, period, space, title, then the duration written EXACTLY as "(N min.)", then the description (if any) on the same line.
+   - Keep the original part numbers from the workbook (they continue across sections: 1-3, then 4-6 or 4-7, then 7-9 etc.).
+   - Never put a line break inside a part. Join wrapped lines into one line and remove hyphenation at line breaks ("pag-\nhisgot" → "paghisgot"; but keep real hyphens like "Pag-usab", "Panag-estorya").
+6. What to include as the description:
+   - BAHANDI part 1: title only, no description, no bullet points.
+   - BAHANDI part 2: title only.
+   - BAHANDI part 3 (Pagbasa sa Bibliya): the reading reference and "(th tun-anan N)".
+   - MINISTERYO parts: the full description text as written (setting in capitals like PAGPAMALAYBALAY / IMPORMAL NGA PAGSANGYAW / PUBLIKONG PAGSANGYAW, the instruction, and the reference in parentheses such as "(lmd leksiyon 3 punto 4)" or "(th tun-anan 7)").
+     For "Unsay Imong Isulti?" include only the first sentences up to the review instruction (e.g. "Pakighisgot. PAGPAMALAYBALAY. Repasoha kadiyot ang leksiyon 1 punto 4 sa brosyur nga Higugmaa ang mga Tawo."), not the questions.
+   - KRISTOHANONG parts: only the part type and the video name if there is one, e.g. "Pakighisgot. I-play ang VIDEO nga Handurawa—Paraiso Na!" — do NOT include the discussion questions, paragraphs, scriptures or boxes.
+   - "Lokal nga mga Panginahanglan (15 min.)" has no description.
+   - Pagtuon sa Kongregasyon sa Bibliya: the study material exactly (e.g. "wcg kap. 29", "gwt basahon 26 ¶7-11, kahon 26-B ug 26-C").
+7. Do NOT output: Introduksiyon lines, Konklusyon lines, picture captions, "PAMALANDONGA", "PANGUTAN-A ANG KAUGALINGON", "IDEYA PARA SA PAMILYAHANONG PAGSIMBA", page numbers, copyright text, cover captions, QR codes, or the Memorial Bible reading schedule pages.
+8. Some parts may continue on a later page (e.g. "Ang sumpay naa sa panid 16") — find that continuation and put the part in its correct week.
+9. Never use the backtick character ( ` ). Use normal quotes ' and " as in the workbook.
+10. Optional lines (only if clearly needed):
+   NOTE: <text>          → a notice shown on that week (e.g. NOTE: Asembleya sa sirkito — walay tigom)
+   {Estudyante}           → put at the END of a part line to force who is assigned. Allowed: {Estudyante}, {Estudyante/Asistant}, {Tigdumala}, {Tigdumala/Tigbasa}, {Tsirman}, {-}
+   Normally do NOT add these — the website assigns roles automatically.
+11. Do not translate, summarize, or reword titles. Copy them exactly, including quotation marks and dashes (— and –).
+12. Include EVERY week in the workbook, in order, from the first page to the last.
+13. If the workbook is in ENGLISH ("Our Christian Life and Ministry—Meeting Workbook"), use the same structure in English:
+   WORKBOOK: MARCH-APRIL 2027 / WEEK: MARCH 1-7 | EZEKIEL 27-28 (English month names) /
+   "Song 123 and Prayer" / "Song 114" / "Song 8 and Prayer" /
+   section lines TREASURES FROM GOD'S WORD, APPLY YOURSELF TO THE FIELD MINISTRY, LIVING AS CHRISTIANS /
+   copy the English titles and descriptions exactly. Everything else in these rules stays the same.
+
+=== COMPLETE EXAMPLE (one week) ===
+
+WORKBOOK: NOBYEMBRE-DISYEMBRE 2026
+
+WEEK: DISYEMBRE 21-27 | EZEQUIEL 7-8
+Awit 128 ug Pag-ampo
+BAHANDI
+1. Ang Adlaw ni Jehova Moabot Gyod sa Iyang Gitakdang Panahon (10 min.)
+2. Espirituwal nga mga Bahandi (10 min.)
+3. Pagbasa sa Bibliya (4 min.) Eze 8:7-18 (th tun-anan 2)
+MINISTERYO
+4. Dihang Magsugod ug Panag-estorya (3 min.) PAGPAMALAYBALAY. (lmd leksiyon 1 punto 4)
+5. Dihang Makig-estorya Pag-usab (4 min.) PAGPAMALAYBALAY. Wala ang imong nakaestorya sa miagi, maong nakig-estorya ka sa laing membro sa iyang pamilya. (lmd leksiyon 9 punto 3)
+6. Dihang Maghimog Tinun-an (5 min.) Tabangi ang imong study nga mangandam aron masangyawan niya ang iyang paryente. (lmd leksiyon 12 punto 3)
+KRISTOHANONG
+Awit 139
+7. Hunahunaa ang Resulta (15 min.) Pakighisgot. I-play ang VIDEO nga Handurawa—Paraiso Na!
+8. Pagtuon sa Kongregasyon sa Bibliya (30 min.) wcg intro sa seksiyon 2, timeline, ug kap. 22
+Awit 154 ug Pag-ampo
+
+=== FINAL CHECK BEFORE ANSWERING ===
+For every week confirm: it starts with "WEEK:", has exactly 3 Awit lines, has the 3 section headings, every numbered part has "(N min.)", parts are numbered in order, and no part is split across lines. Then output the whole result in a single code block.
+
+Now convert the attached workbook.

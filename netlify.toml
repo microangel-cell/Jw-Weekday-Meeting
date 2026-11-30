@@ -1,0 +1,27 @@
+# Netlify settings — plain static site, no build step.
+[build]
+  publish = "."
+  command = ""
+
+# Always fetch the latest schedule/script files, so a new schedules.js
+# shows up right after you push (no stale browser cache).
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# Keep the old file name working if someone bookmarked it.
+[[redirects]]
+  from = "/JW%20Weekday%20Meeting.HTML"
+  to = "/"
+  status = 301

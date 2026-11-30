@@ -1,0 +1,14 @@
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Local Netlify CLI data
+.netlify/
+
+# Backups and test files
+*.bak
+_test.html
+midweek-names-*.json

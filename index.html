@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ceb">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eskedyul sa Midweek nga Tigom</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --muted: #555;
+    --line: #9a9a9a;
+    --bahandi: #24476b;
+    --bahandi-text: #2e6f7e;
+    --ministry: #b8860b;
+    --ministry-text: #a87900;
+    --life: #7a1b1b;
+    --life-text: #9b2c2c;
+    --alt: #dce6f2;
+    --red: #c00000;
+    --link: #1f6fc0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Calibri, "Segoe UI", Arial, sans-serif;
+    color: var(--ink);
+    background: #eef0f3;
+  }
+
+  /* ---------- toolbar ---------- */
+  .toolbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 10px 16px;
+    background: #fff;
+    border-bottom: 1px solid #d0d4da;
+  }
+  .toolbar .title { font-weight: 700; margin-right: auto; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .toolbar .logo { width: 30px; height: 30px; }
+  .toolbar select, .toolbar button, .toolbar label.btn, .toolbar a.btn {
+    font: inherit; font-size: 14px;
+    padding: 6px 10px;
+    border: 1px solid #b9bfc8; border-radius: 6px;
+    background: #fff; cursor: pointer;
+  }
+  .toolbar a.btn { color: inherit; text-decoration: none; }
+  .toolbar button:hover, .toolbar a.btn:hover, .toolbar label.btn:hover { background: #f1f3f6; }
+  .toolbar button.primary { background: var(--bahandi); color: #fff; border-color: var(--bahandi); }
+  .toolbar input[type=file] { display: none; }
+  .saved { font-size: 12px; color: #2a7a2a; min-width: 70px; }
+  .saved.dirty { color: #b25b00; font-weight: 600; }
+  .toolbar button.dirty { background: #c18f00; border-color: #c18f00; color: #fff; }
+  .toolbar button.dirty:hover { background: #a87900; }
+
+  .warnings {
+    max-width: 820px; margin: 12px auto 0; padding: 10px 14px;
+    background: #fff7e0; border: 1px solid #e6c766; border-radius: 6px;
+    font-size: 13px; white-space: pre-wrap;
+  }
+  .empty { max-width: 820px; margin: 40px auto; text-align: center; color: var(--muted); }
+
+  /* ---------- sheet ---------- */
+  #sheets { padding: 24px 16px 40px; display: flex; flex-direction: column; align-items: safe center; gap: 28px; overflow-x: auto; }
+  .page-wrap { flex: none; }
+  .page-cap { font-size: 12px; color: var(--muted); margin: 0 0 6px 2px; }
+  /* A sheet of paper at its real size; the schedule inside is zoomed to fit it. */
+  .page {
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(0,0,0,.18);
+    overflow: hidden;
+  }
+  .page-inner { width: 780px; }
+  .page-inner.cols { width: 1600px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; align-items: start; }
+  .week { width: 100%; background: #fff; }
+  .page-inner:not(.cols) .week + .week { margin-top: 30px; }
+  .toolbar .grp { display: inline-flex; gap: 4px; align-items: center; padding-left: 8px; border-left: 1px solid #d0d4da; }
+  .sheet-head {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 1px dashed var(--line); padding-bottom: 4px; margin-bottom: 6px;
+  }
+  .cong { font-weight: 700; font-size: 13px; letter-spacing: .3px; }
+  .doc-title { font-family: Cambria, Georgia, serif; font-weight: 700; font-size: 26px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  td { border: 1px dashed var(--line); padding: 3px 6px; vertical-align: top; }
+  td.time { width: 44px; text-align: right; font-size: 12.5px; color: #333; }
+  td.role { width: 128px; font-size: 12px; color: #333; text-align: right; }
+  td.names { width: 260px; }
+  .weekbar td { background: #000; color: #fff; font-weight: 700; border-color: #000; padding: 5px 8px; }
+  .weekbar .chair-label { font-weight: 400; font-size: 12px; text-align: right; }
+  .weekbar input { color: #fff; }
+  .sec td { color: #fff; font-weight: 700; padding: 3px 8px; }
+  .sec.bahandi td { background: var(--bahandi); }
+  .sec.ministry td { background: var(--ministry); }
+  .sec.life td { background: var(--life); }
+  .sec td.hall { text-align: left; font-weight: 400; color: #000; background: #fff; }
+  tr.alt td.part, tr.alt td.names, tr.alt td.role { background: var(--alt); }
+  .note-row td { background: #fff3cd; font-weight: 600; text-align: center; }
+
+  .ptitle { font-weight: 700; }
+  .bahandi-t { color: var(--bahandi-text); }
+  .ministry-t { color: var(--ministry-text); }
+  .life-t { color: var(--life-text); }
+  .min { color: var(--red); font-weight: 400; }
+  .desc { display: block; font-size: 12.5px; color: #222; }
+  .desc .vid { color: var(--link); }
+  .bullet { color: var(--ink); }
+
+  .namebox { display: flex; gap: 4px; align-items: center; }
+  .namebox span.sep { color: #777; }
+  input.name {
+    flex: 1; min-width: 0; width: 100%;
+    font: inherit; font-size: 13.5px;
+    border: none; border-bottom: 1px solid #c7ccd3;
+    background: transparent; padding: 2px 2px;
+  }
+  input.name:focus { outline: none; border-bottom: 2px solid var(--bahandi); background: #f7fbff; }
+  input.name::placeholder { color: #aab; font-style: italic; }
+  .inline-name { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+  .inline-name input.name { width: 170px; flex: none; }
+
+  /* ---------- congregation dialog ---------- */
+  dialog#congDlg {
+    width: min(520px, 94vw); max-height: 86vh; padding: 0 18px 16px;
+    border: 1px solid #c9ced6; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.25);
+    font-family: inherit;
+  }
+  dialog#congDlg::backdrop { background: rgba(20,30,45,.35); }
+  .dlg-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: #fff; padding: 14px 0 8px; }
+  .dlg-head h2 { margin: 0; font-size: 17px; }
+  .dlg-head button { border: none; background: none; font-size: 24px; cursor: pointer; line-height: 1; color: #555; }
+  .fld { display: block; font-weight: 600; font-size: 13.5px; margin: 10px 0 6px; }
+  .fld input { display: block; width: 100%; margin-top: 4px; font: inherit; font-weight: 400; padding: 7px 9px; border: 1px solid #b9bfc8; border-radius: 6px; }
+  .muted { color: #6a717c; font-weight: 400; }
+  .small { font-size: 12px; }
+  .addrow { display: flex; gap: 6px; }
+  .addrow input, .filter { flex: 1; font: inherit; padding: 7px 9px; border: 1px solid #b9bfc8; border-radius: 6px; }
+  .filter { width: 100%; margin: 8px 0 4px; font-size: 13px; padding: 5px 8px; }
+  #congDlg button[type=button] { font: inherit; font-size: 13.5px; padding: 6px 12px; border: 1px solid #b9bfc8; border-radius: 6px; background: #fff; cursor: pointer; }
+  #congDlg button[type=button]:hover { background: #f1f3f6; }
+  #congDlg #memAdd { background: var(--bahandi); color: #fff; border-color: var(--bahandi); }
+  .bulk { margin: 8px 0 0; font-size: 13px; }
+  .bulk summary { cursor: pointer; color: #1f6fc0; }
+  .bulk textarea { width: 100%; margin: 6px 0; font: inherit; font-size: 13px; padding: 6px; border: 1px solid #b9bfc8; border-radius: 6px; }
+  #memList { list-style: none; margin: 0; padding: 0; max-height: 38vh; overflow: auto; border: 1px solid #e3e6ea; border-radius: 6px; }
+  #memList li { display: flex; justify-content: space-between; align-items: center; padding: 5px 10px; border-bottom: 1px solid #eef0f3; font-size: 14px; }
+  #memList li:last-child { border-bottom: none; }
+  #memList li.none { color: #6a717c; font-size: 13px; justify-content: center; }
+  #congDlg #memList li button { border: none; background: none; color: #a01818; font-size: 16px; padding: 0 4px; }
+  .dlg-foot { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+
+  /* ---------- print ---------- */
+  @media print {
+    body { background: #fff; }
+    .toolbar, .warnings, .no-print, .page-cap { display: none !important; }
+    #sheets { padding: 0; display: block; overflow: visible; }
+    .page { box-shadow: none; break-after: page; page-break-after: always; }
+    .page-wrap:last-child .page { break-after: auto; page-break-after: auto; }
+    input.name { border-bottom: none; }
+    input.name::placeholder { color: transparent; }
+    td, .sec td, .weekbar td, tr.alt td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+<style id="pageSize">@page { size: 210mm 297mm; margin: 0; }</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="title"><img src="logo.svg" alt="" class="logo"><span data-i18n="docTitle">Eskedyul sa Midweek nga Tigom</span></div>
+  <select id="lang" data-i18n-title="langLabel" title="Pinulongan">
+    <option value="ceb">Cebuano</option>
+    <option value="en">English</option>
+  </select>
+  <select id="mode" data-i18n-title="modeTitle" title="Unsa ang ipakita">
+    <option value="week" data-i18n="modeWeek">Usa ka semana</option>
+    <option value="month" data-i18n="modeMonth">Tibuok bulan</option>
+  </select>
+  <button id="prev" data-i18n-title="prev" title="Miaging">&#9664;</button>
+  <select id="pick"></select>
+  <button id="next" data-i18n-title="next" title="Sunod">&#9654;</button>
+  <span class="grp" data-i18n-title="paperTitle" title="Gidak-on sa papel">
+    <select id="paper">
+      <option value="a4">A4</option>
+      <option value="letter">Letter (8.5×11)</option>
+      <option value="long">Long / Folio (8.5×13)</option>
+      <option value="legal">Legal (8.5×14)</option>
+      <option value="a5">A5</option>
+    </select>
+    <select id="orient">
+      <option value="portrait" data-i18n="portrait">Patindog</option>
+      <option value="landscape" data-i18n="landscape">Pahigda</option>
+    </select>
+    <select id="perPage" data-i18n-title="perPageTitle" title="Pila ka semana kada panid">
+      <option value="1" data-i18n="perPage1">1 semana/panid</option>
+      <option value="2" data-i18n="perPage2">2 semana/panid</option>
+    </select>
+  </span>
+  <span class="saved" id="saved"></span>
+  <button id="saveBtn" data-i18n="saveBtn" data-i18n-title="saveTitle">I-save</button>
+  <button class="primary" id="print" data-i18n="print">I-print</button>
+  <button id="congBtn" data-i18n="cong" data-i18n-title="congTitle" title="Ngalan sa kongregasyon ug mga membro">Kongregasyon</button>
+  <a class="btn" href="admin.html" data-i18n="admin" data-i18n-title="adminTitle" title="Pagdugang ug eskedyul">Admin</a>
+</div>
+
+<div id="warnings" class="warnings" hidden></div>
+<div id="sheets"></div>
+<datalist id="people"></datalist>
+
+<dialog id="congDlg">
+  <form method="dialog" class="dlg-head">
+    <h2 data-i18n="cong">Kongregasyon</h2>
+    <button value="close" data-i18n-aria="close" aria-label="Sirad-i">&times;</button>
+  </form>
+  <label class="fld"><span data-i18n="congName">Ngalan sa kongregasyon</span>
+    <input type="text" id="congName" placeholder="e.g. KAPALONG PROPER CONGREGATION">
+  </label>
+
+  <div class="fld"><span data-i18n="members">Mga membro</span> <span id="memCount" class="muted"></span>
+    <span class="muted small" data-i18n="membersHint">— kini ang mosugyot samtang nag-type ug ngalan sa eskedyul</span>
+  </div>
+  <div class="addrow">
+    <input type="text" id="memNew" data-i18n-ph="memNewPh" placeholder="I-type ang ngalan, dayon Enter">
+    <button type="button" id="memAdd" data-i18n="add">Idugang</button>
+  </div>
+  <details class="bulk">
+    <summary data-i18n="bulk">Idugang ug daghan dungan</summary>
+    <textarea id="memBulk" rows="5" data-i18n-ph="bulkPh" placeholder="Usa ka ngalan kada linya"></textarea>
+    <button type="button" id="memBulkAdd" data-i18n="bulkAdd">Idugang tanan</button>
+  </details>
+  <input type="text" id="memFilter" class="filter" data-i18n-ph="filterPh" placeholder="Pangita sa lista…">
+  <ul id="memList"></ul>
+  <div class="dlg-foot">
+    <button type="button" id="memFromTyped" data-i18n="fromTyped" data-i18n-title="fromTypedTitle" title="Idugang ang mga ngalan nga na-type na sa eskedyul">Idugang ang na-type na</button>
+    <span class="muted small" id="congSaved"></span>
+  </div>
+</dialog>
+
+<script>
+  // schedules.js calls these two functions.
+  window.__CONFIG = {};
+  window.__WORKBOOKS = [];
+  function setConfig(c) { Object.assign(window.__CONFIG, c); }
+  function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
+</script>
+<script src="schedules.js"></script>
+<script src="i18n.js"></script>
+<script src="parser.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const CONFIG = Object.assign({
+    congregation: "KAPALONG PROPER CONGREGATION",
+    startTime: "5:30",
+    openingMinutes: 8,   // opening song + prayer, until the Introduction
+    songMinutes: 5,      // middle song
+    hallLabel: "Main Hall",
+    names: []            // optional list of names to suggest while typing
+  }, window.__CONFIG);
+
+
+  const { MONTHS, parseWorkbook, roleFor, loadPools } = window.MW;
+  const tr = window.I18N.t;
+
+  // ---------------------------------------------------------------- times
+  function parseStart(s) {
+    const [h, mm] = String(s).split(":").map(Number);
+    return h * 60 + (mm || 0);
+  }
+  function fmt(min) {
+    let h = Math.floor(min / 60) % 12; if (h === 0) h = 12;
+    return h + ":" + String(min % 60).padStart(2, "0");
+  }
+
+  // ---------------------------------------------------------------- storage
+  let cong = window.MW.loadCong(window.__CONFIG);
+  if (cong.congregation) CONFIG.congregation = cong.congregation;
+  // Assignments of the current congregation. Edits stay here until "Save".
+  let names = window.MW.loadAssignments(cong.congregation);
+  let dirty = false;
+  function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
+  function updateSaveUI() {
+    const s = document.getElementById("saved");
+    document.getElementById("saveBtn").classList.toggle("dirty", dirty);
+    s.classList.toggle("dirty", dirty);
+    if (dirty) { clearTimeout(saveNames.t); s.textContent = tr("unsaved"); }
+  }
+  function saveNames() {
+    window.MW.saveAssignments(cong.congregation, names);
+    dirty = false;
+    updateSaveUI();
+    const s = document.getElementById("saved");
+    s.textContent = tr("saved");
+    clearTimeout(saveNames.t); saveNames.t = setTimeout(() => { if (!dirty) s.textContent = ""; }, 2000);
+  }
+  function getName(weekId, slot) { return (names[weekId] || {})[slot] || ""; }
+  function setName(weekId, slot, value) {
+    names[weekId] = names[weekId] || {};
+    if (value) names[weekId][slot] = value; else delete names[weekId][slot];
+    if (!dirty) { dirty = true; updateSaveUI(); }
+  }
+
+  function typedNames() {
+    const set = new Set();
+    Object.values(names).forEach(w => Object.values(w).forEach(v => v && set.add(v.trim().replace(/\s+/g, " "))));
+    return [...set];
+  }
+  // Enrolled members are the suggestions; until anyone is enrolled, names typed before are used.
+  function refreshPeople() {
+    const set = new Set(cong.members.length ? cong.members : typedNames());
+    const dl = document.getElementById("people");
+    dl.innerHTML = [...set].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">`).join("");
+  }
+
+  // ---------------------------------------------------------------- render
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function descHtml(d) {
+    return esc(d).replace(/I-play ang VIDEO/g, '<span class="vid">I-play ang VIDEO</span>');
+  }
+  function input(weekId, slot, placeholder) {
+    return `<input class="name" list="people" data-week="${esc(weekId)}" data-slot="${esc(slot)}"
+      value="${esc(getName(weekId, slot))}" placeholder="${esc(placeholder || "")}" autocomplete="off">`;
+  }
+  function nameBox(weekId, slotBase, count, roleLabel) {
+    if (count === 1) return `<div class="namebox">${input(weekId, slotBase, tr("name"))}</div>`;
+    const ph = String(roleLabel || "").replace(/:$/, "").split("/");
+    const parts = [];
+    for (let i = 0; i < count; i++) parts.push(input(weekId, slotBase + "_" + i, ph[i] || tr("name")));
+    return `<div class="namebox">${parts.join('<span class="sep">/</span>')}</div>`;
+  }
+
+  const SEC = {
+    bahandi: { key: "secBahandi", cls: "bahandi", t: "bahandi-t" },
+    ministry: { key: "secMinistry", cls: "ministry", t: "ministry-t" },
+    life: { key: "secLife", cls: "life", t: "life-t" }
+  };
+
+  function renderWeek(w) {
+    let t = parseStart(CONFIG.startTime);
+    const rows = [];
+    const songRow = (time, song, extra) =>
+      `<tr><td class="time">${fmt(time)}</td><td class="part" colspan="2"><span class="bullet">•</span> ${tr("song")} [${song ?? "?"}]</td><td class="names">${extra || ""}</td></tr>`;
+
+    rows.push(`<tr class="weekbar"><td colspan="2">[${esc(window.I18N.months(w.label))}] &nbsp;|&nbsp; ${esc(w.reading.toUpperCase())}</td>
+      <td class="chair-label">${tr("chairman")}</td><td class="names">${input(w.id, "chair", tr("chairman"))}</td></tr>`);
+
+    if (w.note) rows.push(`<tr class="note-row"><td colspan="4">${esc(w.note)}</td></tr>`);
+
+    const hasParts = w.sections.bahandi.length + w.sections.ministry.length + w.sections.life.length > 0;
+    if (hasParts) {
+      rows.push(songRow(t, w.songs[0], `<span class="inline-name">${tr("prayer")}: ${input(w.id, "prayOpen", tr("prayer"))}</span>`));
+      t += CONFIG.openingMinutes;
+      rows.push(`<tr><td class="time">${fmt(t)}</td><td class="part" colspan="3"><span class="bullet">•</span> ${tr("intro")} <span class="min">(1 ${tr("min")})</span></td></tr>`);
+      t += 1;
+
+      let alt = false;
+      ["bahandi", "ministry", "life"].forEach(key => {
+        const parts = w.sections[key];
+        if (!parts.length) return;
+        const S = SEC[key];
+        rows.push(`<tr class="sec ${S.cls}"><td colspan="3">${esc(tr(S.key))}</td><td class="hall">${key === "life" ? "" : esc(CONFIG.hallLabel)}</td></tr>`);
+        if (key === "life") {
+          rows.push(songRow(t, w.songs[1]));
+          t += CONFIG.songMinutes;
+        }
+        parts.forEach(p => {
+          const r = roleFor(p);
+          const isReading = /pagbasa sa bibliya/i.test(p.title);
+          const desc = p.desc ? `<span class="desc">${isReading ? `<span class="vid">${descHtml(p.desc)}</span>` : descHtml(p.desc)}</span>` : "";
+          rows.push(`<tr class="${alt ? "alt" : ""}">
+            <td class="time">${fmt(t)}</td>
+            <td class="part"><span class="ptitle ${S.t}">${p.num}. ${esc(p.title)}</span> <span class="min">(${p.minutes ?? "?"} min.)</span>${desc}</td>
+            <td class="role">${esc(r.label)}</td>
+            <td class="names">${nameBox(w.id, "p" + p.num, r.slots, r.label)}</td></tr>`);
+          alt = !alt;
+          t += (p.minutes || 0) + (r.counsel ? 1 : 0);
+        });
+      });
+
+      rows.push(`<tr><td class="time">${fmt(t)}</td><td class="part" colspan="3">${tr("concl")} <span class="min">(3 ${tr("min")})</span></td></tr>`);
+      t += 3;
+      rows.push(songRow(t, w.songs[2], `<span class="inline-name">${tr("prayer")}: ${input(w.id, "prayClose", tr("prayer"))}</span>`));
+    }
+
+    return `<section class="week">
+      <div class="sheet-head"><div class="cong">${esc(CONFIG.congregation)}</div><div class="doc-title">${esc(tr("docTitle"))}</div></div>
+      <table>${rows.join("")}</table></section>`;
+  }
+
+  // ---------------------------------------------------------------- app state
+  let weeks = [];
+  const modeEl = document.getElementById("mode");
+  const pickEl = document.getElementById("pick");
+
+  function buildWeeks() {
+    const warnings = [];
+    const texts = window.__WORKBOOKS.concat(loadPools().filter(p => !p.hidden).map(p => p.text));
+    const byId = new Map();
+    texts.forEach(t => parseWorkbook(t, warnings).forEach(w => byId.set(w.id, w))); // later text wins
+    weeks = [...byId.values()].sort((a, b) => a.date - b.date);
+    const box = document.getElementById("warnings");
+    box.hidden = !warnings.length;
+    box.textContent = warnings.length ? tr("formatWarn") + "\n" + warnings.join("\n") : "";
+  }
+
+  function monthKey(w) { return w.date.getFullYear() + "-" + String(w.date.getMonth() + 1).padStart(2, "0"); }
+  function monthLabel(k) { const [y, m] = k.split("-"); return window.I18N.months(MONTHS[+m - 1]) + " " + y; }
+
+  function fillPicker(keepValue) {
+    const prev = keepValue ?? pickEl.value;
+    let opts;
+    if (modeEl.value === "week") {
+      opts = weeks.map(w => [w.id, window.I18N.months(w.label) + " " + w.date.getFullYear() + " — " + w.reading]);
+    } else {
+      const keys = [...new Set(weeks.map(monthKey))];
+      opts = keys.map(k => [k, monthLabel(k)]);
+    }
+    pickEl.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+    if (opts.some(o => o[0] === prev)) pickEl.value = prev;
+    else pickEl.value = defaultPick();
+  }
+
+  function currentWeek() {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    return weeks.find(w => today >= w.date && today < new Date(w.date.getTime() + 7 * 864e5))
+      || weeks.find(w => w.date > today)
+      || weeks[weeks.length - 1];
+  }
+  function defaultPick() {
+    const w = currentWeek(); if (!w) return "";
+    return modeEl.value === "week" ? w.id : monthKey(w);
+  }
+
+  function render() {
+    const host = document.getElementById("sheets");
+    if (!weeks.length) {
+      host.innerHTML = `<div class="empty">${tr("noSchedule")}</div>`;
+      return;
+    }
+    const list = modeEl.value === "week"
+      ? weeks.filter(w => w.id === pickEl.value)
+      : weeks.filter(w => monthKey(w) === pickEl.value);
+    const L = layout();
+    const P = paperSize();
+    const per = +L.perPage;
+    const pages = [];
+    for (let i = 0; i < list.length; i += per) pages.push(list.slice(i, i + per));
+    const cols = per === 2 && L.orient === "landscape";
+    const name = document.querySelector(`#paper option[value="${L.paper}"]`).textContent;
+    host.innerHTML = pages.map((pg, i) => `
+      <div class="page-wrap">
+        <div class="page-cap">${esc(tr("pageCap", { paper: name, orient: tr(L.orient).toLowerCase(), i: i + 1, n: pages.length }))}</div>
+        <div class="page" style="width:${P.w}mm;height:${P.h}mm;padding:${MARGIN}mm">
+          <div class="page-inner${cols ? " cols" : ""}">${pg.map(renderWeek).join("")}</div>
+        </div>
+      </div>`).join("");
+    document.getElementById("pageSize").textContent = `@page { size: ${P.w}mm ${P.h}mm; margin: 0; }`;
+    fitPages();
+    refreshPeople();
+  }
+
+  // ---------------------------------------------------------------- paper
+  const MARGIN = 10; // mm
+  const PAPERS = {
+    a4: [210, 297], letter: [215.9, 279.4], long: [215.9, 330.2], legal: [215.9, 355.6], a5: [148, 210]
+  };
+  const LAYOUT_KEY = "jwmw-layout-v1";
+  function layout() {
+    return Object.assign({ paper: "a4", orient: "portrait", perPage: "1" }, load(LAYOUT_KEY, {}));
+  }
+  function paperSize() {
+    const L = layout();
+    const [a, b] = PAPERS[L.paper] || PAPERS.a4;
+    // 0.3 mm smaller than the sheet so rounding never spills onto an extra blank page
+    return L.orient === "landscape" ? { w: b - 0.3, h: a - 0.3 } : { w: a - 0.3, h: b - 0.3 };
+  }
+  // Zoom each page's content so it fits the printable area, both width and height.
+  function fitPages() {
+    document.querySelectorAll(".page").forEach(page => {
+      const inner = page.querySelector(".page-inner");
+      inner.style.zoom = 1;
+      const cs = getComputedStyle(page);
+      const availW = page.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const availH = page.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const scale = Math.min(availW / inner.offsetWidth, availH / inner.offsetHeight);
+      inner.style.zoom = scale;
+    });
+  }
+
+  // ---------------------------------------------------------------- events
+  document.getElementById("sheets").addEventListener("input", e => {
+    const el = e.target;
+    if (!el.matches("input.name")) return;
+    setName(el.dataset.week, el.dataset.slot, el.value.trim());
+    // keep a duplicate field (same slot shown twice) in sync
+    document.querySelectorAll(`input.name[data-week="${el.dataset.week}"][data-slot="${el.dataset.slot}"]`)
+      .forEach(o => { if (o !== el) o.value = el.value; });
+  });
+  document.getElementById("sheets").addEventListener("change", refreshPeople);
+
+  modeEl.addEventListener("change", () => { fillPicker(""); render(); });
+  pickEl.addEventListener("change", render);
+  const step = d => {
+    const i = pickEl.selectedIndex + d;
+    if (i >= 0 && i < pickEl.options.length) { pickEl.selectedIndex = i; render(); }
+  };
+  document.getElementById("prev").onclick = () => step(-1);
+  document.getElementById("next").onclick = () => step(1);
+  document.getElementById("print").onclick = () => window.print();
+
+  const L0 = layout();
+  ["paper", "orient", "perPage"].forEach(id => {
+    const el = document.getElementById(id);
+    el.value = L0[id];
+    el.addEventListener("change", () => {
+      const L = layout(); L[id] = el.value;
+      localStorage.setItem(LAYOUT_KEY, JSON.stringify(L));
+      // whole month view makes "2 per page" meaningful
+      if (id === "perPage" && el.value === "2" && modeEl.value === "week") { modeEl.value = "month"; fillPicker(""); }
+      render();
+    });
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPages);
+  window.addEventListener("beforeprint", fitPages);
+
+  // ---------------------------------------------------------------- congregation
+  const $ = id => document.getElementById(id);
+  function saveCongNow() {
+    window.MW.saveCong(cong);
+    $("congSaved").textContent = tr("saved");
+    clearTimeout(saveCongNow.t); saveCongNow.t = setTimeout(() => $("congSaved").textContent = "", 1500);
+  }
+  function addMembers(list) {
+    const have = new Set(cong.members.map(n => n.toLowerCase()));
+    let added = 0;
+    list.forEach(raw => {
+      const n = String(raw).trim().replace(/\s+/g, " ");
+      if (!n || have.has(n.toLowerCase())) return;
+      have.add(n.toLowerCase()); cong.members.push(n); added++;
+      cong.removed = cong.removed.filter(r => r.toLowerCase() !== n.toLowerCase());
+    });
+    cong.members.sort((a, b) => a.localeCompare(b));
+    if (added) { saveCongNow(); renderMembers(); refreshPeople(); }
+    return added;
+  }
+  function renderMembers() {
+    const q = $("memFilter").value.trim().toLowerCase();
+    const list = cong.members.filter(n => n.toLowerCase().includes(q));
+    $("memCount").textContent = "(" + cong.members.length + ")";
+    $("memList").innerHTML = list.length
+      ? list.map(n => `<li><span>${esc(n)}</span><button type="button" data-del="${esc(n)}" title="${esc(tr("remove"))}">&times;</button></li>`).join("")
+      : `<li class="none">${cong.members.length ? tr("noneFound") : tr("noMembers")}</li>`;
+  }
+
+  $("congBtn").onclick = () => {
+    $("congName").value = cong.congregation || CONFIG.congregation;
+    $("memFilter").value = "";
+    renderMembers();
+    $("congDlg").showModal();
+    $("memNew").focus();
+  };
+  // Runs when the name box loses focus or Enter is pressed.
+  $("congName").addEventListener("change", () => {
+    const newName = $("congName").value.trim().replace(/\s+/g, " ");
+    const oldName = cong.congregation;
+    if (!newName) { $("congName").value = oldName; return; }
+    if (window.MW.sameCong(newName, oldName)) {         // only spacing/capitals changed
+      cong.congregation = newName; saveCongNow(); applyCongName(); return;
+    }
+    if (dirty) saveNames();                              // keep the old congregation's work
+    window.MW.saveCong(cong);                            // store its full member list under the old name
+    const isNew = confirm(tr("congNewConfirm", { old: oldName, new: newName }));
+    window.MW.switchCong(oldName, newName, isNew ? "new" : "rename");
+    cong = window.MW.loadCong(window.__CONFIG);
+    if (!isNew) window.MW.saveCong(cong);
+    names = window.MW.loadAssignments(cong.congregation);
+    dirty = false; updateSaveUI();
+    applyCongName();
+    renderMembers();
+    render();
+    $("congSaved").textContent = tr(isNew ? "congSwitched" : "congRenamed");
+  });
+  $("congName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("congName").blur(); } });
+  function applyCongName() {
+    CONFIG.congregation = cong.congregation || "KAPALONG PROPER CONGREGATION";
+    document.querySelectorAll(".cong").forEach(el => el.textContent = CONFIG.congregation);
+  }
+  const addOne = () => { addMembers([$("memNew").value]); $("memNew").value = ""; $("memNew").focus(); };
+  $("memAdd").onclick = addOne;
+  $("memNew").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addOne(); } });
+  $("memBulkAdd").onclick = () => {
+    const n = addMembers($("memBulk").value.split(/\r?\n|;/));
+    $("memBulk").value = "";
+    $("congSaved").textContent = tr("namesAdded", { n });
+  };
+  $("memFromTyped").onclick = () => {
+    const n = addMembers(typedNames());
+    $("congSaved").textContent = n ? tr("namesAdded", { n }) : tr("nothingNew");
+  };
+  $("memFilter").addEventListener("input", renderMembers);
+  $("memList").addEventListener("click", e => {
+    const b = e.target.closest("button[data-del]"); if (!b) return;
+    const n = b.dataset.del;
+    cong.members = cong.members.filter(x => x !== n);
+    cong.removed.push(n);
+    saveCongNow(); renderMembers(); refreshPeople();
+  });
+
+  // ---------------------------------------------------------------- save
+  document.getElementById("saveBtn").onclick = saveNames;
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveNames(); }
+  });
+  window.addEventListener("beforeunload", e => {
+    if (dirty) { e.preventDefault(); e.returnValue = ""; }
+  });
+
+  // ---------------------------------------------------------------- language
+  const langEl = document.getElementById("lang");
+  langEl.value = window.I18N.lang();
+  langEl.addEventListener("change", () => {
+    window.I18N.setLang(langEl.value);
+    window.I18N.apply();
+    document.title = tr("docTitle");
+    updateSaveUI();
+    buildWeeks();          // warnings in the new language
+    fillPicker();
+    render();
+  });
+  window.I18N.apply();
+  document.title = tr("docTitle");
+
+  // ---------------------------------------------------------------- start
+  buildWeeks();
+  fillPicker();
+  render();
+})();
+</script>
+</body>
+</html>

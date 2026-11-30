@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ceb">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Eskedyul sa Midweek nga Tigom</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+  :root {
+    --bahandi: #24476b; --ministry: #b8860b; --life: #7a1b1b;
+    --line: #d0d4da; --muted: #5d6470; --ok: #2a7a2a; --warn-bg: #fff7e0; --warn-line: #e6c766;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Calibri, "Segoe UI", Arial, sans-serif; color: #1a1a1a; background: #eef0f3; }
+  header {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+    background: #fff; border-bottom: 1px solid var(--line);
+  }
+  header img { width: 30px; height: 30px; }
+  header h1 { font-size: 16px; margin: 0 auto 0 0; }
+  header select { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid #b9bfc8; border-radius: 6px; background: #fff; }
+  a.btn, button, label.btn {
+    font: inherit; font-size: 14px; padding: 6px 12px;
+    border: 1px solid #b9bfc8; border-radius: 6px; background: #fff;
+    cursor: pointer; color: inherit; text-decoration: none; white-space: nowrap;
+  }
+  button:hover, a.btn:hover, label.btn:hover { background: #f1f3f6; }
+  button.primary { background: var(--bahandi); border-color: var(--bahandi); color: #fff; }
+  button.primary:hover { background: #1b3754; }
+  button.danger { color: #a01818; }
+  button:disabled { opacity: .5; cursor: default; }
+  input[type=file] { display: none; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 16px; max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 10px; }
+  .card h2 small { font-weight: 400; color: var(--muted); }
+  .full { grid-column: 1 / -1; }
+
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .row input[type=text] { flex: 1; min-width: 200px; font: inherit; padding: 6px 8px; border: 1px solid #b9bfc8; border-radius: 6px; }
+  textarea {
+    width: 100%; height: 62vh; min-height: 320px; resize: vertical;
+    font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; line-height: 1.45;
+    padding: 10px; border: 1px solid #b9bfc8; border-radius: 6px; tab-size: 2;
+  }
+  .status { font-size: 13px; color: var(--muted); }
+  .status.ok { color: var(--ok); }
+
+  .warnings { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 6px; padding: 8px 10px; font-size: 13px; margin-bottom: 10px; }
+  .warnings ul { margin: 4px 0 0 18px; padding: 0; }
+  .allgood { background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 6px; padding: 8px 10px; font-size: 13px; margin-bottom: 10px; }
+
+  #preview { max-height: 62vh; overflow: auto; }
+  details.wk { border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; }
+  details.wk > summary { cursor: pointer; padding: 6px 10px; display: flex; gap: 10px; align-items: baseline; list-style: none; }
+  details.wk > summary::-webkit-details-marker { display: none; }
+  details.wk > summary b { min-width: 170px; }
+  details.wk > summary .meta { margin-left: auto; font-size: 12px; color: var(--muted); }
+  details.wk > summary .bad { color: #a01818; font-weight: 700; }
+  .parts { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .parts td { border-top: 1px solid #eceef1; padding: 3px 8px; vertical-align: top; }
+  .parts td.t { width: 44px; color: var(--muted); text-align: right; }
+  .parts td.m { width: 50px; color: #c00000; white-space: nowrap; }
+  .parts td.r { width: 150px; color: var(--muted); }
+  .sec-b { border-left: 4px solid var(--bahandi); }
+  .sec-m { border-left: 4px solid var(--ministry); }
+  .sec-l { border-left: 4px solid var(--life); }
+  .song td { color: var(--muted); font-style: italic; }
+
+  table.list { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table.list th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); padding: 6px 8px; font-size: 12.5px; }
+  table.list td { border-bottom: 1px solid #eceef1; padding: 6px 8px; vertical-align: middle; }
+  table.list td.act { text-align: right; white-space: nowrap; }
+  table.list td.act button { padding: 3px 8px; font-size: 12.5px; }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #eef0f3; color: var(--muted); }
+  .tag.hid { background: #fde2e2; color: #a01818; }
+  .empty { color: var(--muted); font-size: 13px; padding: 6px 0; }
+  .steps { font-size: 13.5px; color: #333; margin: 6px 0 12px 18px; padding: 0; }
+  .steps li { margin-bottom: 3px; }
+  code { background: #f1f3f6; padding: 0 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <img src="logo.svg" alt="">
+  <h1 data-i18n="aTitle">Admin — Pagdugang ug Eskedyul</h1>
+  <select id="lang" data-i18n-title="langLabel" title="Pinulongan">
+    <option value="ceb">Cebuano</option>
+    <option value="en">English</option>
+  </select>
+  <a class="btn" href="index.html" data-i18n="aBack">&larr; Balik sa eskedyul</a>
+</header>
+
+<main>
+  <!-- ======================= EDITOR ======================= -->
+  <section class="card">
+    <h2><span data-i18n="a1">1. I-paste ang workbook</span> <small data-i18n="a1sub">(text gikan sa PDF o .txt)</small></h2>
+    <div class="row">
+      <input type="text" id="poolName" data-i18n-ph="aNamePh" placeholder="Ngalan, e.g. MAYO-HUNYO 2027 (automatic kon blangko)">
+    </div>
+    <div class="row">
+      <label class="btn"><span data-i18n="aOpenTxt">Ablihi ang .txt</span><input type="file" id="openTxt" accept=".txt,text/plain"></label>
+      <button id="template" data-i18n="aTemplate">Ibutang ang template</button>
+      <button id="clear" data-i18n="aClear">Limpyohi</button>
+      <button id="copyPrompt" data-i18n="aCopyPrompt" data-i18n-title="aCopyPromptTitle">Kopyaha ang AI prompt</button>
+      <span class="status" id="editing"></span>
+    </div>
+    <textarea id="src" spellcheck="false" placeholder="WORKBOOK: MAYO-HUNYO 2027
+
+WEEK: MAYO 3-9 | EZEQUIEL 40
+Awit 20 ug Pag-ampo
+BAHANDI
+1. Titulo sa bahin (10 min.)
+2. Espirituwal nga mga Bahandi (10 min.)
+3. Pagbasa sa Bibliya (4 min.) Eze 40:1-10 (th tun-anan 5)
+MINISTERYO
+4. Dihang Magsugod ug Panag-estorya (3 min.) PAGPAMALAYBALAY. ...
+KRISTOHANONG
+Awit 30
+7. Lokal nga mga Panginahanglan (15 min.)
+8. Pagtuon sa Kongregasyon sa Bibliya (30 min.) wcg kap. 36
+Awit 40 ug Pag-ampo"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="save" disabled>I-save sa kini nga browser</button>
+      <button id="downloadTxt" data-i18n="aDlTxt" disabled>I-download isip .txt</button>
+      <span class="status" id="saveStatus"></span>
+    </div>
+  </section>
+
+  <!-- ======================= PREVIEW ======================= -->
+  <section class="card">
+    <h2><span data-i18n="a2">2. Preview</span> <small id="previewCount"></small></h2>
+    <div id="check"></div>
+    <div id="preview"></div>
+  </section>
+
+  <!-- ======================= POOLS ======================= -->
+  <section class="card full">
+    <h2 data-i18n="a3">3. Mga eskedyul</h2>
+    <h3 style="font-size:13.5px;margin:4px 0 6px"><span data-i18n="aSavedHere">Na-save sa kini nga browser</span> <small class="status" data-i18n="aSavedHereSub"></small></h3>
+    <div id="poolList"></div>
+
+    <h3 style="font-size:13.5px;margin:16px 0 6px"><span data-i18n="aInFile">Naa na sa schedules.js</span> <small class="status" data-i18n="aInFileSub"></small></h3>
+    <div id="fileList"></div>
+
+    <h3 style="font-size:13.5px;margin:18px 0 4px" data-i18n="a4">4. I-publish para makita sa tanan</h3>
+    <ol class="steps">
+      <li data-i18n="aStep1"></li>
+      <li data-i18n="aStep2"></li>
+      <li data-i18n="aStep3"></li>
+      <li data-i18n="aStep4"></li>
+      <li data-i18n="aStep5"></li>
+    </ol>
+    <button class="primary" id="publish" data-i18n="aPublish">I-download ang schedules.js</button>
+    <span class="status" id="publishStatus"></span>
+  </section>
+</main>
+
+<script>
+  window.__CONFIG = {};
+  window.__WORKBOOKS = [];
+  function setConfig(c) { Object.assign(window.__CONFIG, c); }
+  function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
+</script>
+<script src="schedules.js"></script>
+<script src="i18n.js"></script>
+<script src="parser.js"></script>
+<script src="ai-prompt.js"></script>
+<script>
+(function () {
+  "use strict";
+  const { parseWorkbook, roleFor, workbookTitle, loadPools, savePools, loadCong } = window.MW;
+  const tr = window.I18N.t;
+  const mon = s => window.I18N.months(s);
+  const TEMPLATES = {
+    ceb: `WORKBOOK: MAYO-HUNYO 2027
+
+WEEK: MAYO 3-9 | EZEQUIEL 40
+Awit 20 ug Pag-ampo
+BAHANDI
+1. Titulo sa bahin (10 min.)
+2. Espirituwal nga mga Bahandi (10 min.)
+3. Pagbasa sa Bibliya (4 min.) Eze 40:1-10 (th tun-anan 5)
+MINISTERYO
+4. Dihang Magsugod ug Panag-estorya (3 min.) PAGPAMALAYBALAY. ...
+KRISTOHANONG
+Awit 30
+7. Lokal nga mga Panginahanglan (15 min.)
+8. Pagtuon sa Kongregasyon sa Bibliya (30 min.) wcg kap. 36
+Awit 40 ug Pag-ampo`,
+    en: `WORKBOOK: MAY-JUNE 2027
+
+WEEK: MAY 3-9 | EZEKIEL 40
+Song 20 and Prayer
+TREASURES FROM GOD'S WORD
+1. Title of the part (10 min.)
+2. Spiritual Gems (10 min.)
+3. Bible Reading (4 min.) Eze 40:1-10 (th study 5)
+APPLY YOURSELF TO THE FIELD MINISTRY
+4. Starting a Conversation (3 min.) HOUSE TO HOUSE. ...
+LIVING AS CHRISTIANS
+Song 30
+7. Local Needs (15 min.)
+8. Congregation Bible Study (30 min.) wcg chap. 36
+Song 40 and Prayer`
+  };
+  const CONFIG = Object.assign({ startTime: "5:30", openingMinutes: 8, songMinutes: 5 }, window.__CONFIG);
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  let pools = loadPools();
+  let editingId = null;           // id of the pool loaded into the editor
+  let nameAuto = true;            // name box follows WORKBOOK: line until typed into
+  const fileInclude = window.__WORKBOOKS.map(() => true);
+  const poolInclude = {};         // pool id -> include in download
+
+  // ------------------------------------------------------------ preview
+  const fmt = min => { let h = Math.floor(min / 60) % 12; if (h === 0) h = 12; return h + ":" + String(min % 60).padStart(2, "0"); };
+  const startMin = (() => { const [h, m] = String(CONFIG.startTime).split(":").map(Number); return h * 60 + (m || 0); })();
+
+  function weekRows(w) {
+    let t = startMin + CONFIG.openingMinutes + 1;
+    const rows = [`<tr class="song"><td class="t">${fmt(startMin)}</td><td colspan="3">${tr("song")} ${w.songs[0] ?? "?"} · ${tr("prayer")}</td></tr>`];
+    const secCls = { bahandi: "sec-b", ministry: "sec-m", life: "sec-l" };
+    ["bahandi", "ministry", "life"].forEach(k => {
+      if (k === "life" && w.sections.life.length) {
+        rows.push(`<tr class="song"><td class="t">${fmt(t)}</td><td colspan="3">${tr("song")} ${w.songs[1] ?? "?"}</td></tr>`);
+        t += CONFIG.songMinutes;
+      }
+      w.sections[k].forEach(p => {
+        const r = roleFor(p);
+        rows.push(`<tr class="${secCls[k]}"><td class="t">${fmt(t)}</td>
+          <td><b>${p.num}. ${esc(p.title)}</b>${p.desc ? `<br><span style="color:#555">${esc(p.desc)}</span>` : ""}</td>
+          <td class="m">${p.minutes ?? "??"} min</td><td class="r">${esc(r.label.replace(/:$/, "") || "—")}${r.counsel ? " +1" : ""}</td></tr>`);
+        t += (p.minutes || 0) + (r.counsel ? 1 : 0);
+      });
+    });
+    rows.push(`<tr class="song"><td class="t">${fmt(t)}</td><td colspan="3">${tr("concl")} (3 ${tr("min")})</td></tr>`);
+    t += 3;
+    rows.push(`<tr class="song"><td class="t">${fmt(t)}</td><td colspan="3">${tr("song")} ${w.songs[2] ?? "?"} · ${tr("prayer")}</td></tr>`);
+    return { html: rows.join(""), end: t };
+  }
+
+  function existingIds(exceptPoolId) {
+    const ids = new Map();
+    window.__WORKBOOKS.forEach(t => parseWorkbook(t, []).forEach(w => ids.set(w.id, "schedules.js")));
+    pools.forEach(p => { if (p.id !== exceptPoolId) parseWorkbook(p.text, []).forEach(w => ids.set(w.id, p.name)); });
+    return ids;
+  }
+
+  function updatePreview() {
+    const text = $("src").value;
+    const has = text.trim().length > 0;
+    $("save").disabled = !has;
+    $("downloadTxt").disabled = !has;
+    if (!has) {
+      $("check").innerHTML = "";
+      $("previewCount").textContent = "";
+      $("preview").innerHTML = `<div class="empty">${tr("aPreviewEmpty")}</div>`;
+      return;
+    }
+    const warnings = [];
+    const weeks = parseWorkbook(text, warnings);
+    if (nameAuto) $("poolName").value = weeks.length ? workbookTitle(text, weeks) : "";
+
+    const clash = existingIds(editingId);
+    const dupes = weeks.filter(w => clash.has(w.id)).map(w => tr("aAlready", { week: mon(w.label), where: clash.get(w.id) }));
+
+    $("previewCount").textContent = tr("aWeeksCount", { n: weeks.length });
+    let check = "";
+    if (warnings.length) check += `<div class="warnings"><b>${tr("aCheck")}</b><ul>${warnings.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+    if (dupes.length) check += `<div class="warnings"><b>${tr("aReplace")}</b><ul>${dupes.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+    if (!warnings.length && weeks.length) check += `<div class="allgood">${tr("aAllGood")}</div>`;
+    $("check").innerHTML = check;
+
+    $("preview").innerHTML = weeks.map((w, i) => {
+      const r = weekRows(w);
+      const endTxt = fmt(r.end);
+      const expected = fmt(startMin + 102);   // 1 h 42 min = typical length
+      const endCls = endTxt === expected ? "" : "bad";
+      return `<details class="wk"${i === 0 ? " open" : ""}>
+        <summary><b>${esc(mon(w.label))} ${w.date.getFullYear()}</b><span>${esc(w.reading)}</span>
+          <span class="meta">${tr("song")} ${w.songs.join(", ") || "?"} · ${tr("aEnds")} <span class="${endCls}" title="${endCls ? esc(tr("aNotUsual", { t: expected })) : ""}">${endTxt}</span></span></summary>
+        ${w.note ? `<div style="padding:4px 10px;background:#fff3cd">${esc(w.note)}</div>` : ""}
+        <table class="parts">${r.html}</table></details>`;
+    }).join("") || `<div class="empty">${tr("aNoWeekFound")}</div>`;
+  }
+
+  // ------------------------------------------------------------ lists
+  function weekRange(text) {
+    const w = parseWorkbook(text, []);
+    if (!w.length) return "—";
+    return tr("aWeeksRange", { n: w.length, a: mon(w[0].label), b: mon(w[w.length - 1].label) });
+  }
+
+  function renderLists() {
+    $("poolList").innerHTML = pools.length ? `<table class="list">
+      <tr><th style="width:60px">${tr("aColInclude")}</th><th>${tr("aColName")}</th><th>${tr("aColWeeks")}</th><th>${tr("aColSaved")}</th><th></th></tr>
+      ${pools.map(p => `<tr>
+        <td><input type="checkbox" data-pool="${p.id}" ${poolInclude[p.id] !== false ? "checked" : ""}></td>
+        <td>${esc(p.name)} ${p.hidden ? `<span class="tag hid">${tr("aHidden")}</span>` : ""} ${p.id === editingId ? `<span class="tag">${tr("aEditingTag")}</span>` : ""}</td>
+        <td>${esc(weekRange(p.text))}</td>
+        <td>${new Date(p.savedAt).toLocaleString()}</td>
+        <td class="act">
+          <button data-act="edit" data-id="${p.id}">${tr("aEdit")}</button>
+          <button data-act="hide" data-id="${p.id}">${p.hidden ? tr("aShow") : tr("aHide")}</button>
+          <button data-act="txt" data-id="${p.id}">.txt</button>
+          <button data-act="del" data-id="${p.id}" class="danger">${tr("aDelete")}</button>
+        </td></tr>`).join("")}
+      </table>` : `<div class="empty">${tr("aNoneSaved")}</div>`;
+
+    $("fileList").innerHTML = window.__WORKBOOKS.length ? `<table class="list">
+      <tr><th style="width:60px">${tr("aColInclude")}</th><th>${tr("aColName")}</th><th>${tr("aColWeeks")}</th><th></th></tr>
+      ${window.__WORKBOOKS.map((t, i) => `<tr>
+        <td><input type="checkbox" data-file="${i}" ${fileInclude[i] ? "checked" : ""}></td>
+        <td>${esc(workbookTitle(t))}</td><td>${esc(weekRange(t))}</td>
+        <td class="act"><button data-act="copy" data-i="${i}">${tr("aCopyToEditor")}</button></td></tr>`).join("")}
+      </table>` : `<div class="empty">${tr("aFileEmpty")}</div>`;
+  }
+
+  // ------------------------------------------------------------ actions
+  function setEditing(id) {
+    editingId = id;
+    const p = pools.find(x => x.id === id);
+    $("editing").textContent = p ? tr("aEditingNow", { name: p.name }) : "";
+    $("save").textContent = p ? tr("aSaveUpdate") : tr("aSaveNew");
+  }
+
+  function flash(el, msg) {
+    el.textContent = msg; el.classList.add("ok");
+    clearTimeout(el._t); el._t = setTimeout(() => { el.textContent = ""; el.classList.remove("ok"); }, 4000);
+  }
+
+  function download(name, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: type || "text/plain;charset=utf-8" }));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  $("src").addEventListener("input", () => { clearTimeout(updatePreview.t); updatePreview.t = setTimeout(updatePreview, 250); });
+  $("poolName").addEventListener("input", () => { nameAuto = !$("poolName").value.trim(); });
+
+  $("openTxt").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    $("src").value = await f.text();
+    setEditing(null); nameAuto = true; updatePreview(); renderLists();
+    e.target.value = "";
+  };
+
+  $("template").onclick = () => {
+    if ($("src").value.trim() && !confirm(tr("aConfirmTemplate"))) return;
+    $("src").value = TEMPLATES[window.I18N.lang()];
+    setEditing(null); nameAuto = true; updatePreview(); renderLists();
+  };
+
+  $("clear").onclick = () => {
+    if ($("src").value.trim() && !confirm(tr("aConfirmClear"))) return;
+    $("src").value = ""; $("poolName").value = ""; nameAuto = true;
+    setEditing(null); updatePreview(); renderLists();
+  };
+
+  $("save").onclick = () => {
+    const text = $("src").value;
+    const weeks = parseWorkbook(text, []);
+    if (!weeks.length) { alert(tr("aNoWeeksAlert")); return; }
+    const name = $("poolName").value.trim() || workbookTitle(text, weeks);
+    const existing = pools.find(p => p.id === editingId);
+    if (existing) Object.assign(existing, { name, text, savedAt: Date.now() });
+    else {
+      const id = "p" + Date.now();
+      pools.push({ id, name, text, savedAt: Date.now() });
+      setEditing(id);
+    }
+    savePools(pools);
+    renderLists(); updatePreview();
+    flash($("saveStatus"), tr("aSavedMsg"));
+  };
+
+  $("downloadTxt").onclick = () => {
+    const name = ($("poolName").value.trim() || "workbook").replace(/[^\w\- ]+/g, "").trim() || "workbook";
+    download(name + ".txt", $("src").value);
+  };
+
+  $("poolList").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const p = pools.find(x => x.id === b.dataset.id); if (!p) return;
+    if (b.dataset.act === "edit") {
+      $("src").value = p.text; $("poolName").value = p.name; nameAuto = false;
+      setEditing(p.id); updatePreview(); renderLists();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (b.dataset.act === "hide") {
+      p.hidden = !p.hidden; savePools(pools); renderLists();
+    } else if (b.dataset.act === "txt") {
+      download(p.name.replace(/[^\w\- ]+/g, "").trim() + ".txt", p.text);
+    } else if (b.dataset.act === "del") {
+      if (!confirm(tr("aConfirmDelete", { name: p.name }))) return;
+      pools = pools.filter(x => x !== p); savePools(pools);
+      if (editingId === p.id) setEditing(null);
+      renderLists(); updatePreview();
+    }
+  });
+  $("poolList").addEventListener("change", e => {
+    if (e.target.dataset.pool) poolInclude[e.target.dataset.pool] = e.target.checked;
+  });
+
+  $("fileList").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b || b.dataset.act !== "copy") return;
+    if ($("src").value.trim() && !confirm(tr("aConfirmReplace"))) return;
+    $("src").value = window.__WORKBOOKS[+b.dataset.i].trim() + "\n";
+    setEditing(null); nameAuto = true; updatePreview(); renderLists();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  $("fileList").addEventListener("change", e => {
+    if (e.target.dataset.file != null) fileInclude[+e.target.dataset.file] = e.target.checked;
+  });
+
+  // ------------------------------------------------------------ publish
+  // Congregation name + enrolled members from the main page's Kongregasyon panel go into the file.
+  function publishConfig() {
+    const c = loadCong(window.__CONFIG);
+    return Object.assign({}, window.__CONFIG, {
+      congregation: c.congregation || window.__CONFIG.congregation || "",
+      names: c.members
+    });
+  }
+
+  const lit = t => String(t).replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+
+  $("publish").onclick = () => {
+    const chosen = [];
+    window.__WORKBOOKS.forEach((t, i) => { if (fileInclude[i]) chosen.push(t); });
+    pools.forEach(p => { if (poolInclude[p.id] !== false) chosen.push(p.text); });
+    if (!chosen.length && !confirm(tr("aConfirmEmpty"))) return;
+
+    // Oldest workbook first so the file stays in date order.
+    const firstDate = t => { const w = parseWorkbook(t, []); return w.length ? +w[0].date : Infinity; };
+    chosen.sort((a, b) => firstDate(a) - firstDate(b));
+
+    const out = [
+      "/* =====================================================================",
+      "   SCHEDULES.JS — gihimo sa admin.html (" + new Date().toLocaleString() + ")",
+      "   Para mag-usab: ablihi ang admin.html, o i-edit direkta ang text sa ubos.",
+      "   Ayaw gamita ang backtick ( ` ) sulod sa text.",
+      "   ===================================================================== */",
+      "",
+      "setConfig(" + JSON.stringify(publishConfig(), null, 2) + ");",
+      ""
+    ];
+    chosen.forEach(t => {
+      out.push("/* " + workbookTitle(t).replace(/\*\//g, "") + " */");
+      out.push("addWorkbook(`\n" + lit(t.trim()) + "\n`);", "");
+    });
+    download("schedules.js", out.join("\n"), "text/javascript;charset=utf-8");
+    flash($("publishStatus"), tr("aPublished", { n: chosen.length }));
+  };
+
+  $("copyPrompt").onclick = async () => {
+    const text = window.AI_PROMPT || "";
+    if (!text) { alert(tr("aPromptMissing")); return; }
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand("copy"); ta.remove();
+    }
+    flash($("editing"), tr("aPromptCopied"));
+  };
+
+  // ------------------------------------------------------------ language
+  function applyLang() {
+    window.I18N.apply();
+    document.title = "Admin — " + tr("docTitle");
+    $("src").placeholder = TEMPLATES[window.I18N.lang()];
+    setEditing(editingId);
+    renderLists();
+    updatePreview();
+  }
+  $("lang").value = window.I18N.lang();
+  $("lang").addEventListener("change", () => { window.I18N.setLang($("lang").value); applyLang(); });
+
+  // ------------------------------------------------------------ start
+  applyLang();
+})();
+</script>
+</body>
+</html>

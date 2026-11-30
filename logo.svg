@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Midweek schedule logo">
+  <!-- tile -->
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="#f4f1ea"/>
+  <!-- sheet -->
+  <rect x="22" y="16" width="84" height="98" rx="7" fill="#ffffff" stroke="#d6d2c8" stroke-width="2"/>
+  <!-- week header bar -->
+  <rect x="22" y="16" width="84" height="15" rx="7" fill="#111111"/>
+  <rect x="22" y="24" width="84" height="7" fill="#111111"/>
+  <rect x="80" y="21" width="20" height="5" rx="2.5" fill="#ffffff" opacity=".85"/>
+
+  <!-- section 1: Bahandi (navy) -->
+  <rect x="30" y="38" width="68" height="8" rx="2" fill="#24476b"/>
+  <circle cx="34" cy="53" r="2.4" fill="#24476b"/>
+  <rect x="40" y="51" width="30" height="4" rx="2" fill="#c9d3de"/>
+  <rect x="76" y="51" width="22" height="4" rx="2" fill="#dce6f2"/>
+
+  <!-- section 2: Ministeryo (gold) -->
+  <rect x="30" y="62" width="68" height="8" rx="2" fill="#c18f00"/>
+  <circle cx="34" cy="77" r="2.4" fill="#c18f00"/>
+  <rect x="40" y="75" width="30" height="4" rx="2" fill="#e8dcb8"/>
+  <rect x="76" y="75" width="22" height="4" rx="2" fill="#dce6f2"/>
+
+  <!-- section 3: Kristohanong Pagkinabuhi (maroon) -->
+  <rect x="30" y="86" width="68" height="8" rx="2" fill="#7a1b1b"/>
+  <circle cx="34" cy="101" r="2.4" fill="#7a1b1b"/>
+  <rect x="40" y="99" width="30" height="4" rx="2" fill="#e5cccc"/>
+  <rect x="76" y="99" width="22" height="4" rx="2" fill="#dce6f2"/>
+</svg>
