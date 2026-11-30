@@ -438,9 +438,9 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261201020600"></script>
-<script src="i18n.js?v=20261201020600"></script>
-<script src="parser.js?v=20261201020600"></script>
+<script src="schedules.js?v=20261201021305"></script>
+<script src="i18n.js?v=20261201021305"></script>
+<script src="parser.js?v=20261201021305"></script>
 <script>
 (function () {
   "use strict";
@@ -910,7 +910,27 @@
   });
   document.getElementById("sheets").addEventListener("change", refreshPeople);
 
-  modeEl.addEventListener("change", () => { fillPicker(""); render(); });
+  // Switching week ⇄ month keeps your place: the month of the current week, and back to that same week.
+  let lastWeek = "";
+  modeEl.addEventListener("change", () => {
+    const cur = pickEl.value;
+    if (modeEl.value === "month") {
+      const w = weeks.find(x => x.id === cur);
+      if (w) lastWeek = w.id;
+      fillPicker(w ? monthKey(w) : "");
+      render();
+      const sec = lastWeek && document.querySelector(`#sheets .week[data-week="${lastWeek}"]`);
+      if (sec) {
+        const top = sec.closest(".page-wrap").getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top: Math.max(0, top - document.querySelector(".toolbar").offsetHeight - 12) });
+      }
+    } else {
+      const inMonth = weeks.filter(x => monthKey(x) === cur);
+      const keep = inMonth.find(x => x.id === lastWeek) || inMonth[0];
+      fillPicker(keep ? keep.id : "");
+      render();
+    }
+  });
   pickEl.addEventListener("change", render);
   const step = d => {
     const i = pickEl.selectedIndex + d;
