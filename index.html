@@ -60,8 +60,40 @@
   }
   .empty { max-width: 820px; margin: 40px auto; text-align: center; color: var(--muted); }
 
+  /* ---------- calendar ---------- */
+  .layout { display: flex; align-items: flex-start; }
+  .cal {
+    position: sticky; top: calc(var(--tb, 60px) + 16px);
+    flex: none; width: 260px; margin: 24px 0 24px 16px; padding: 12px;
+    background: #fff; border: 1px solid #d0d4da; border-radius: 8px;
+    font-size: 13px; user-select: none;
+  }
+  .cal-head { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+  .cal-head button { font: inherit; border: 1px solid #b9bfc8; border-radius: 6px; background: #fff; cursor: pointer; padding: 3px 8px; }
+  .cal-head button:hover { background: #f1f3f6; }
+  .cal-head .cal-title { flex: 1; text-align: center; font-weight: 700; font-size: 14px; border: none !important; background: none !important; }
+  .cal-head .cal-title:disabled { cursor: default; color: inherit; }
+  .cal table { width: 100%; border-collapse: separate; border-spacing: 0 2px; table-layout: fixed; }
+  .cal th { font-weight: 600; color: var(--muted); font-size: 11.5px; padding: 2px 0; }
+  .cal td { text-align: center; padding: 5px 0; border: none; }
+  .cal td.out { color: #b3b8c0; }
+  .cal td.today span { display: inline-block; min-width: 22px; border-radius: 50%; outline: 2px solid var(--red); }
+  .cal tr.has td { background: #e8eef6; cursor: pointer; }
+  .cal tr.has:hover td { background: #d3e0ef; }
+  .cal tr.sel td { background: var(--bahandi); color: #fff; }
+  .cal tr.sel td.out { color: #b9c9dc; }
+  .cal tr td:first-child { border-radius: 6px 0 0 6px; }
+  .cal tr td:last-child { border-radius: 0 6px 6px 0; }
+  .cal-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+  .cal-foot i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+  .cal-foot button { margin-left: auto; font: inherit; font-size: 12px; border: 1px solid #b9bfc8; border-radius: 6px; background: #fff; cursor: pointer; padding: 3px 8px; }
+  @media (max-width: 1000px) {
+    .layout { flex-direction: column; align-items: stretch; }
+    .cal { position: static; margin: 16px auto 0; }
+  }
+
   /* ---------- sheet ---------- */
-  #sheets { padding: 24px 16px 40px; display: flex; flex-direction: column; align-items: safe center; gap: 28px; overflow-x: auto; }
+  #sheets { flex: 1; min-width: 0; padding: 24px 16px 40px; display: flex; flex-direction: column; align-items: safe center; gap: 28px; overflow-x: auto; }
   .page-wrap { flex: none; }
   .page-cap { font-size: 12px; color: var(--muted); margin: 0 0 6px 2px; }
   /* A sheet of paper at its real size; the schedule inside is zoomed to fit it. */
@@ -153,7 +185,8 @@
   /* ---------- print ---------- */
   @media print {
     body { background: #fff; }
-    .toolbar, .warnings, .no-print, .page-cap { display: none !important; }
+    .toolbar, .warnings, .no-print, .page-cap, .cal { display: none !important; }
+    .layout { display: block; }
     #sheets { padding: 0; display: block; overflow: visible; }
     .page { box-shadow: none; break-after: page; page-break-after: always; }
     .page-wrap:last-child .page { break-after: auto; page-break-after: auto; }
@@ -204,7 +237,10 @@
 </div>
 
 <div id="warnings" class="warnings" hidden></div>
-<div id="sheets"></div>
+<div class="layout">
+  <aside id="cal" class="cal no-print"></aside>
+  <div id="sheets"></div>
+</div>
 <datalist id="people"></datalist>
 
 <dialog id="congDlg">
@@ -438,6 +474,7 @@
     const host = document.getElementById("sheets");
     if (!weeks.length) {
       host.innerHTML = `<div class="empty">${tr("noSchedule")}</div>`;
+      renderCal([]);
       return;
     }
     const list = modeEl.value === "week"
@@ -457,10 +494,75 @@
           <div class="page-inner${cols ? " cols" : ""}">${pg.map(renderWeek).join("")}</div>
         </div>
       </div>`).join("");
+    if (list[0]) calMonth = new Date(list[0].date.getFullYear(), list[0].date.getMonth(), 1);
+    renderCal(list);
     document.getElementById("pageSize").textContent = `@page { size: ${P.w}mm ${P.h}mm; margin: 0; }`;
     fitPages();
     refreshPeople();
   }
+
+  // ---------------------------------------------------------------- calendar
+  const calEl = document.getElementById("cal");
+  let calMonth = null, calShown = [];
+  const DAY = 864e5;
+  function weekFor(d) { return weeks.find(w => d >= w.date && d < new Date(w.date.getTime() + 7 * DAY)); }
+  function renderCal(shown) {
+    if (shown) calShown = shown;
+    if (!calMonth) { const t = new Date(); calMonth = new Date(t.getFullYear(), t.getMonth(), 1); }
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const y = calMonth.getFullYear(), m = calMonth.getMonth();
+    const start = new Date(y, m, 1 - ((new Date(y, m, 1).getDay() + 6) % 7)); // Monday on/before the 1st
+    const shownIds = new Set(calShown.map(w => w.id));
+    const mKey = y + "-" + String(m + 1).padStart(2, "0");
+    const hasMonth = weeks.some(w => monthKey(w) === mKey);
+    let rows = "";
+    for (let r = 0; r < 6; r++) {
+      const rowStart = new Date(start.getFullYear(), start.getMonth(), start.getDate() + r * 7);
+      if (r > 3 && rowStart.getMonth() !== m) break;
+      const w = weekFor(rowStart) || weekFor(new Date(rowStart.getTime() + 6 * DAY));
+      const cls = (w ? "has" : "") + (w && shownIds.has(w.id) ? " sel" : "");
+      let cells = "";
+      for (let c = 0; c < 7; c++) {
+        const d = new Date(rowStart.getFullYear(), rowStart.getMonth(), rowStart.getDate() + c);
+        const dc = (d.getMonth() !== m ? "out " : "") + (+d === +today ? "today" : "");
+        cells += `<td class="${dc.trim()}"><span>${d.getDate()}</span></td>`;
+      }
+      rows += `<tr class="${cls.trim()}"${w ? ` data-week="${esc(w.id)}" title="${esc(window.I18N.months(w.label) + " — " + w.reading)}"` : ""}>${cells}</tr>`;
+    }
+    const days = tr("calDays").split(",");
+    calEl.innerHTML = `
+      <div class="cal-head">
+        <button type="button" data-nav="-1" title="${esc(tr("calPrevMonth"))}">&#9664;</button>
+        <button type="button" class="cal-title" data-month="${mKey}" ${hasMonth ? `title="${esc(tr("calMonthTitle"))}"` : "disabled"}>${esc(monthLabel(mKey))}</button>
+        <button type="button" data-nav="1" title="${esc(tr("calNextMonth"))}">&#9654;</button>
+      </div>
+      <table><thead><tr>${days.map(d => `<th>${esc(d)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
+      <div class="cal-foot">
+        <span><i style="background:#e8eef6"></i>${esc(tr("calHas"))}</span>
+        <span><i style="background:var(--bahandi)"></i>${esc(tr("calSel"))}</span>
+        <button type="button" data-today>${esc(tr("calToday"))}</button>
+      </div>`;
+  }
+  calEl.addEventListener("click", e => {
+    const nav = e.target.closest("[data-nav]");
+    if (nav) { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + +nav.dataset.nav, 1); renderCal(); return; }
+    if (e.target.closest("[data-today]")) {
+      const w = currentWeek();
+      if (w) { modeEl.value = "week"; fillPicker(w.id); render(); }
+      const t = new Date(); calMonth = new Date(t.getFullYear(), t.getMonth(), 1); renderCal();
+      return;
+    }
+    const mb = e.target.closest("[data-month]");
+    if (mb && !mb.disabled) { modeEl.value = "month"; fillPicker(mb.dataset.month); render(); return; }
+    const row = e.target.closest("tr[data-week]");
+    if (row) {
+      if (modeEl.value !== "week") modeEl.value = "week";
+      fillPicker(row.dataset.week); render();
+    }
+  });
+  const toolbarEl = document.querySelector(".toolbar");
+  const setTb = () => document.documentElement.style.setProperty("--tb", toolbarEl.offsetHeight + "px");
+  window.addEventListener("resize", setTb); setTb();
 
   // ---------------------------------------------------------------- paper
   const MARGIN = 10; // mm

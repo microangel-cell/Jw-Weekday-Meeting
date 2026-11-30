@@ -123,7 +123,14 @@
       aConfirmEmpty: "Walay gi-tsek. Mag-download gihapon ug walay sulod nga schedules.js?",
       aPublished: "✓ Na-download ({n} ka workbook). Ilisi ang schedules.js sa folder.",
       aPromptCopied: "✓ Na-kopya ang prompt. I-paste sa AI uban ang workbook PDF.",
-      aPromptMissing: "Wala makit-i ang ai-prompt.js."
+      aPromptMissing: "Wala makit-i ang ai-prompt.js.",
+      calDays: "Lu,Ma,Mi,Hu,Bi,Sa,Do",
+      calToday: "Karon",
+      calHas: "Naay eskedyul",
+      calSel: "Gipakita",
+      calPrevMonth: "Miaging bulan",
+      calNextMonth: "Sunod nga bulan",
+      calMonthTitle: "Ipakita ang tibuok bulan"
     },
 
     en: {
@@ -238,7 +245,14 @@
       aConfirmEmpty: "Nothing is ticked. Download an empty schedules.js anyway?",
       aPublished: "✓ Downloaded ({n} workbook(s)). Replace schedules.js in the folder.",
       aPromptCopied: "✓ Prompt copied. Paste it into an AI together with the workbook PDF.",
-      aPromptMissing: "ai-prompt.js was not found."
+      aPromptMissing: "ai-prompt.js was not found.",
+      calDays: "Mo,Tu,We,Th,Fr,Sa,Su",
+      calToday: "Today",
+      calHas: "Has schedule",
+      calSel: "Showing",
+      calPrevMonth: "Previous month",
+      calNextMonth: "Next month",
+      calMonthTitle: "Show the whole month"
     }
   };
 
