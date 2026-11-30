@@ -438,9 +438,9 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261201021305"></script>
-<script src="i18n.js?v=20261201021305"></script>
-<script src="parser.js?v=20261201021305"></script>
+<script src="schedules.js?v=20261201021921"></script>
+<script src="i18n.js?v=20261201021921"></script>
+<script src="parser.js?v=20261201021921"></script>
 <script>
 (function () {
   "use strict";
@@ -841,11 +841,23 @@
   }
   calEl.addEventListener("click", e => {
     const nav = e.target.closest("[data-nav]");
-    if (nav) { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + +nav.dataset.nav, 1); renderCal(); return; }
+    // In month view the calendar arrows also change the month shown (same as the ◀ ▶ in the header).
+    const showMonth = d => {
+      const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      if (modeEl.value === "month" && [...pickEl.options].some(o => o.value === key)) { pickEl.value = key; render(); return true; }
+      return false;
+    };
+    if (nav) {
+      calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + +nav.dataset.nav, 1);
+      if (!showMonth(calMonth)) renderCal();
+      return;
+    }
     if (e.target.closest("[data-today]")) {
+      const t = new Date(); calMonth = new Date(t.getFullYear(), t.getMonth(), 1);
+      if (modeEl.value === "month") { if (!showMonth(calMonth)) renderCal(); return; }
       const w = currentWeek();
-      if (w) { modeEl.value = "week"; fillPicker(w.id); render(); }
-      const t = new Date(); calMonth = new Date(t.getFullYear(), t.getMonth(), 1); renderCal();
+      if (w) { fillPicker(w.id); render(); }
+      calMonth = new Date(t.getFullYear(), t.getMonth(), 1); renderCal();
       return;
     }
     const mb = e.target.closest("[data-month]");
