@@ -114,7 +114,7 @@
   /* ---------- notices: similar members, consecutive ministry assignments ---------- */
   .checks {
     flex: none; max-width: 100%; padding: 10px 14px; box-sizing: border-box;
-    width: calc(var(--pw) + 190px);          /* paper + the Assembly/Convention box beside it */
+    width: var(--pw); margin-right: 190px;   /* same width as the paper; the margin matches the Assembly/Convention box beside it */
     background: #fff7e0; border: 1px solid #e6c766; border-left: 4px solid #c18f00; border-radius: 6px;
     font-size: 13px; line-height: 1.45;
   }
@@ -212,7 +212,7 @@
   @media (max-width: 1000px) {
     .page-row { flex-direction: column; }
     .mark-side { flex-direction: row; flex-wrap: wrap; width: auto; }
-    .checks { width: var(--pw); }
+    .checks { margin-right: 0; }
   }
   .wk-body { position: relative; }
   .week.marked table { filter: blur(2.4px); opacity: .5; pointer-events: none; user-select: none; }
@@ -434,9 +434,9 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261201015710"></script>
-<script src="i18n.js?v=20261201015710"></script>
-<script src="parser.js?v=20261201015710"></script>
+<script src="schedules.js?v=20261201015933"></script>
+<script src="i18n.js?v=20261201015933"></script>
+<script src="parser.js?v=20261201015933"></script>
 <script>
 (function () {
   "use strict";
