@@ -17,6 +17,9 @@ A plain static website: no build step, no server, no database.
 | `logo.svg` | Logo and browser icon. |
 | `bump-version.sh` | Run before pushing changed `.js` files, so browsers load the new versions. |
 | `netlify.toml` | Only used if the site is ever hosted on Netlify. |
+| `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Let phones "Add to Home Screen" with the logo. |
+| `mobile/` | The Android and iOS app. See [mobile/README.md](mobile/README.md). |
+| `desktop/` | The Windows app. See [desktop/README.md](desktop/README.md). |
 
 ## Adding a new workbook
 
@@ -26,6 +29,18 @@ A plain static website: no build step, no server, no database.
 4. Click **Download schedules.js**.
 5. Replace `schedules.js` in this repo, run `sh bump-version.sh`, and push.
    GitHub Pages republishes automatically within a few minutes.
+
+## Viewer page (link to share)
+
+**https://microangel-cell.github.io/Jw-Weekday-Meeting/view.html**
+
+A read-only copy of the schedule for everyone: no typing, no Save, Congregation or Admin, and no member list. Viewers can switch week/month, change the language, and print.
+
+The viewer shows only what is **published** in `schedules.js`, not what is typed in someone's browser. To update it:
+
+1. Type the assignments on the schedule page and click **I-save**.
+2. Open **Admin → Download schedules.js** (it includes the saved assignments and assembly/convention marks).
+3. Replace `schedules.js` in this repo, run `sh bump-version.sh`, and push.
 
 ## Good to know
 

@@ -1,0 +1,63 @@
+# Builds the Windows app and attaches it to the "windows-latest" release:
+#   .../releases/download/windows-latest/MidweekSchedule-Setup.exe
+#   .../releases/download/windows-latest/MidweekSchedule-Portable.exe
+# The app shows the live website, so it only needs rebuilding when desktop/ changes.
+name: Build Windows app
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to update the "windows-latest" release
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Build
+        run: |
+          npm ci
+          node node_modules/electron/install.js
+          npm run dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MidweekSchedule-windows
+          path: |
+            desktop/dist/MidweekSchedule-Setup.exe
+            desktop/dist/MidweekSchedule-Portable.exe
+
+      - name: Publish to the "windows-latest" release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Windows app. MidweekSchedule-Setup.exe installs it; MidweekSchedule-Portable.exe runs without installing. Build ${{ github.run_number }}."
+          if gh release view windows-latest >/dev/null 2>&1; then
+            gh release edit windows-latest --title "Windows app (build ${{ github.run_number }})" --notes "$notes"
+            gh release upload windows-latest dist/MidweekSchedule-Setup.exe dist/MidweekSchedule-Portable.exe --clobber
+          else
+            gh release create windows-latest dist/MidweekSchedule-Setup.exe dist/MidweekSchedule-Portable.exe \
+              --target "${{ github.sha }}" --title "Windows app (build ${{ github.run_number }})" --notes "$notes" --latest=false
+          fi

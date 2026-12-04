@@ -1,0 +1,125 @@
+# Builds the Android app (APK) and checks that the iOS app compiles.
+# The signed APK is attached to the "Android app" release on GitHub, so there is
+# always one fixed download link: .../releases/download/android-latest/MidweekSchedule.apk
+name: Build mobile apps
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "mobile/**"
+      - "index.html"
+      - "*.js"
+      - "logo.svg"
+      - ".github/workflows/mobile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to update the "android-latest" release
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Copy website into the app
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Unpack signing key
+        id: key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            echo "file=$RUNNER_TEMP/release.p12" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret. Building a debug APK instead (later builds will not install over it as updates). See mobile/README.md."
+          fi
+
+      - name: Build APK
+        working-directory: mobile/android
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ steps.key.outputs.file }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$ANDROID_KEYSTORE_FILE" ]; then
+            ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/MidweekSchedule.apk"
+          else
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/MidweekSchedule.apk"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MidweekSchedule-android
+          path: ${{ runner.temp }}/MidweekSchedule.apk
+
+      - name: Publish to the "android-latest" release
+        if: steps.key.outputs.file != '' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Download MidweekSchedule.apk on an Android phone and open it to install or update. Build ${{ github.run_number }}."
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release edit android-latest --title "Android app (build ${{ github.run_number }})" --notes "$notes"
+            gh release upload android-latest "$RUNNER_TEMP/MidweekSchedule.apk" --clobber
+          else
+            gh release create android-latest "$RUNNER_TEMP/MidweekSchedule.apk" --target "${{ github.sha }}" \
+              --title "Android app (build ${{ github.run_number }})" --notes "$notes" --latest
+          fi
+
+  ios:
+    # Only checks that the iOS app compiles (simulator, unsigned). Installing on an
+    # iPhone needs a Mac with Xcode and an Apple Developer account: see mobile/README.md.
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Copy website into the app
+        run: |
+          npm ci
+          npm run build
+          npx cap sync ios
+
+      - name: Build for the iOS simulator
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -40
+          exit ${PIPESTATUS[0]}

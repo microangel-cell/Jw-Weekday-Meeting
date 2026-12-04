@@ -166,10 +166,10 @@ Awit 40 ug Pag-ampo"></textarea>
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261201021921"></script>
-<script src="i18n.js?v=20261201021921"></script>
-<script src="parser.js?v=20261201021921"></script>
-<script src="ai-prompt.js?v=20261201021921"></script>
+<script src="schedules.js?v=20261204184941"></script>
+<script src="i18n.js?v=20261204184941"></script>
+<script src="parser.js?v=20261204184941"></script>
+<script src="ai-prompt.js?v=20261204184941"></script>
 <script>
 (function () {
   "use strict";
@@ -422,11 +422,24 @@ Song 40 and Prayer`
   // ------------------------------------------------------------ publish
   // Congregation name + enrolled members from the main page's Kongregasyon panel go into the file.
   function publishConfig() {
-    const c = loadCong(window.__CONFIG);
-    return Object.assign({}, window.__CONFIG, {
-      congregation: c.congregation || window.__CONFIG.congregation || "",
+    const C = window.__CONFIG;
+    const c = loadCong(C);
+    // Assignments: those already in schedules.js + the ones saved on the schedule page (saved ones win).
+    // This is what the Viewer page shows.
+    const base = (C.assignments && window.MW.sameCong(c.congregation, C.congregation)) ? C.assignments : {};
+    const merged = {};
+    [base, window.MW.loadAssignments(c.congregation)].forEach(src => Object.keys(src).forEach(w => {
+      merged[w] = Object.assign(merged[w] || {}, src[w]);
+    }));
+    Object.keys(merged).forEach(w => {
+      Object.keys(merged[w]).forEach(k => { if (!merged[w][k]) delete merged[w][k]; });   // cleared on purpose
+      if (!Object.keys(merged[w]).length) delete merged[w];
+    });
+    return Object.assign({}, C, {
+      congregation: c.congregation || C.congregation || "",
       names: c.members,
-      gender: c.gender
+      gender: c.gender,
+      assignments: merged
     });
   }
 

@@ -1,0 +1,50 @@
+{
+  "name": "midweek-schedule-desktop",
+  "version": "1.0.0",
+  "description": "Midweek Schedule for Windows",
+  "main": "main.js",
+  "scripts": {
+    "copy-site": "node scripts/copy-site.mjs",
+    "start": "npm run copy-site && electron .",
+    "dist": "npm run copy-site && electron-builder --win"
+  },
+  "author": "Midweek Schedule",
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "electron-winstaller": false
+  },
+  "productName": "Midweek Schedule",
+  "private": true,
+  "build": {
+    "appId": "com.midweekschedule.desktop",
+    "productName": "Midweek Schedule",
+    "files": [
+      "main.js",
+      "site/**",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "artifactName": "MidweekSchedule-Setup.exe",
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Midweek Schedule"
+    },
+    "portable": {
+      "artifactName": "MidweekSchedule-Portable.exe"
+    }
+  }
+}

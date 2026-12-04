@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Midweek Schedule</title>
+<style>
+  body { margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: #eef0f3; color: #6a717c; font: 15px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<img src="logo.svg" alt="" width="72" height="72">
+<script>
+// The app's start page. It shows the LIVE website, so every change pushed to GitHub
+// (new schedules, new features) appears the next time the app opens. Offline it uses
+// the last copy it downloaded, or the copy built into the app.
+(async function () {
+  "use strict";
+  var LIVE = "https://microangel-cell.github.io/Jw-Weekday-Meeting/";
+  var KEY = "app:site:";
+  var SCRIPT = /<script src="([A-Za-z0-9_-]+\.js)(?:\?v=\d+)?"><\/script>/g;
+
+  function scriptsOf(html) { return Array.from(html.matchAll(SCRIPT), function (m) { return m[1]; }); }
+  async function get(url, ms) {
+    var ctl = new AbortController(), t = ms && setTimeout(function () { ctl.abort(); }, ms);
+    try {
+      var r = await fetch(url, { cache: "no-store", signal: ctl.signal });
+      if (!r.ok) throw new Error(url + " " + r.status);
+      return await r.text();
+    } finally { clearTimeout(t); }
+  }
+  async function load(read) {
+    var html = await read("index.html"), files = {};
+    await Promise.all(scriptsOf(html).map(async function (n) { files[n] = await read(n); }));
+    return { html: html, files: files };
+  }
+  var fromLive = function (n) { return get(LIVE + n + "?t=" + Date.now(), 7000); };
+  var fromBundle = function (n) { return get("site/" + n); };
+  var fromSaved = async function (n) {
+    var t = localStorage.getItem(KEY + n);
+    if (t == null) throw new Error("not saved: " + n);
+    return t;
+  };
+
+  var site, offline = false;
+  try {
+    site = await load(fromLive);
+    try {   // scripts first, index.html last, so a half-finished save is never used
+      Object.keys(site.files).forEach(function (n) { localStorage.setItem(KEY + n, site.files[n]); });
+      localStorage.setItem(KEY + "index.html", site.html);
+    } catch (e) { /* storage full: still fine for this time */ }
+  } catch (e) {
+    offline = true;
+    try { site = await load(fromSaved); } catch (e2) { site = await load(fromBundle); }
+  }
+
+  // Put the scripts inside the page, and add the app-only parts.
+  var html = site.html.replace(SCRIPT, function (m, n) {
+    return "<script>" + site.files[n].replace(/<\/script/gi, "<\\/script") + "\n<\/script>";
+  });
+  html = html.replace(/<link rel="manifest"[^>]*>\n?/, "");
+  html = html.replace(/<meta name="viewport" content="([^"]*)">/, function (m, c) {
+    return /viewport-fit/.test(c) ? m : '<meta name="viewport" content="' + c + ', viewport-fit=cover">';
+  });
+  html = html.replace(/<\/head>/i,
+    "<style>\n" +
+    "  .toolbar { padding-top: env(safe-area-inset-top); }\n" +
+    "  body { padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }\n" +
+    "  @media print { body { padding: 0 !important; } }\n" +
+    "</style>\n</head>");
+  html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i,
+    "<script>window.__APP_OFFLINE = " + offline + ";<\/script>\n" +
+    '<script src="capacitor.js"><\/script>\n<script src="app-native.js"><\/script>\n</body>');
+
+  document.open();
+  document.write(html);
+  document.close();
+})().catch(function (e) {
+  document.body.textContent = "Could not open the schedule: " + (e && e.message || e);
+});
+</script>
+</body>
+</html>

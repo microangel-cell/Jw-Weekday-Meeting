@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Eskedyul sa Midweek nga Tigom</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
+<!-- "Add to Home Screen" on iPhone and Android -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Midweek">
+<meta name="theme-color" content="#ffffff">
 <style>
   :root {
     --ink: #1a1a1a;
@@ -188,6 +195,52 @@
     .mem-panel { max-height: 340px; }
   }
 
+  /* ---------- assignment frequency (right side) ---------- */
+  .side-r {
+    position: sticky; top: calc(var(--tb, 60px) + 16px);
+    flex: none; width: 290px; margin: 24px 16px 24px 0;
+    max-height: calc(100vh - var(--tb, 60px) - 40px);
+    display: flex; flex-direction: column;
+  }
+  .freq-panel {
+    flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+    background: #fff; border: 1px solid #d0d4da; border-radius: 8px; font-size: 13px;
+  }
+  .fq-head { padding: 10px 12px 8px; border-bottom: 1px solid #eceef1; }
+  .fq-head b { font-size: 14px; }
+  .fq-ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px; margin-top: 8px; }
+  .fq-ctl select { min-width: 0; font: inherit; font-size: 12.5px; height: 30px; padding: 0 6px; border: 1px solid #b9bfc8; border-radius: 6px; background: #fff; cursor: pointer; }
+  .fq-ctl select[data-fq="range"] { grid-column: 1 / -1; }
+  .fq-sum { margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+  .fq-list { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1 1 auto; min-height: 0; }
+  .fq-list > li { border-bottom: 1px dotted #e3e6ea; }
+  .fq-list summary { list-style: none; cursor: pointer; padding: 6px 12px; }
+  .fq-list summary::-webkit-details-marker { display: none; }
+  .fq-list summary:hover, .fq-list details[open] > summary { background: #f6f8fa; }
+  .fq-row { display: flex; align-items: center; gap: 8px; }
+  .fq-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fq-name i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: #b9bfc8; margin-right: 6px; vertical-align: 1px; }
+  .fq-list li.m .fq-name i { background: var(--bahandi); }
+  .fq-list li.f .fq-name i { background: var(--life); }
+  .fq-x { color: #8a5a00; font-weight: 700; }
+  .fq-total { font-weight: 700; min-width: 22px; text-align: right; }
+  .fq-list li.zero .fq-total { color: var(--red); }
+  .fq-bar { height: 4px; background: #eef0f3; border-radius: 2px; margin: 4px 0 3px; overflow: hidden; }
+  .fq-bar span { display: block; height: 100%; background: var(--bahandi-text); border-radius: 2px; }
+  .fq-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; color: var(--muted); }
+  .fq-cats { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+  .fq-cats span { font-size: 10.5px; background: #eef2f7; color: #33475b; border-radius: 4px; padding: 1px 5px; }
+  .fq-detail { list-style: none; margin: 0; padding: 2px 12px 8px 26px; font-size: 11.5px; background: #f6f8fa; }
+  .fq-detail li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dotted #e3e6ea; }
+  .fq-detail li:last-child { border-bottom: none; }
+  .fq-detail li.future { color: var(--muted); font-style: italic; }
+  .fq-empty { margin: 0; padding: 14px 12px; text-align: center; color: var(--muted); font-size: 12px; }
+  /* placeFreq() sets the width to fit the vacant space beside the paper, or adds .below
+     when there is not enough room: then the table goes under the schedule. */
+  .layout { flex-wrap: wrap; }
+  .side-r.below { position: static; flex: 1 1 100%; width: auto !important; max-height: none; margin: 0 16px 24px; align-items: center; }
+  .side-r.below .freq-panel { width: 100%; max-width: 820px; max-height: 560px; }
+
   /* ---------- sheet ---------- */
   #sheets { flex: 1; min-width: 0; padding: 24px 16px 40px; display: flex; flex-direction: column; align-items: safe center; gap: 28px; overflow-x: auto; }
   .page-wrap { flex: none; }
@@ -200,6 +253,14 @@
     overflow: hidden;
   }
   .page-inner { width: 780px; }
+  /* ---------- viewer page (read-only) ---------- */
+  .viewer #saveBtn, .viewer #saved, .viewer #congBtn, .viewer .tb-util a.btn,
+  .viewer .mark-side, .viewer #memPanel, .viewer #checks, .viewer #warnings, .viewer .side-r { display: none !important; }
+  .viewer input.name, .viewer input.name:focus { border-bottom-color: transparent; background: transparent; cursor: default; }
+  .viewer input.name::placeholder { color: transparent; }
+  .viewer .tb-actions { border-left: 0; }
+  @media (max-width: 640px) { .viewer .tb-util { grid-template-columns: 1fr; } }
+
   /* ---------- assembly / convention week ---------- */
   .page-row { display: flex; align-items: flex-start; gap: 14px; }
   .mark-side { flex: none; width: 176px; display: flex; flex-direction: column; gap: 10px; }
@@ -389,6 +450,9 @@
     <section id="memPanel" class="mem-panel"></section>
   </aside>
   <div id="sheets"></div>
+  <aside class="side-r no-print">
+    <section id="freqPanel" class="freq-panel"></section>
+  </aside>
 </div>
 <datalist id="people"></datalist>
 
@@ -432,15 +496,18 @@
 </dialog>
 
 <script>
+  // Viewer page (index.html?view, or view.html): read-only, shows only the published schedules.js.
+  window.VIEW_ONLY = /(^|[?&])view(=|&|$)/.test(location.search);
+  if (window.VIEW_ONLY) document.documentElement.classList.add("viewer");
   // schedules.js calls these two functions.
   window.__CONFIG = {};
   window.__WORKBOOKS = [];
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261201021921"></script>
-<script src="i18n.js?v=20261201021921"></script>
-<script src="parser.js?v=20261201021921"></script>
+<script src="schedules.js?v=20261204184941"></script>
+<script src="i18n.js?v=20261204184941"></script>
+<script src="parser.js?v=20261204184941"></script>
 <script>
 (function () {
   "use strict";
@@ -472,7 +539,8 @@
   let cong = window.MW.loadCong(window.__CONFIG);
   if (cong.congregation) CONFIG.congregation = cong.congregation;
   // Assignments of the current congregation. Edits stay here until "Save".
-  let names = window.MW.loadAssignments(cong.congregation);
+  const VIEW = !!window.VIEW_ONLY;
+  let names = VIEW ? {} : window.MW.loadAssignments(cong.congregation);
   let dirty = false;
   function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
   function updateSaveUI() {
@@ -482,6 +550,7 @@
     if (dirty) { clearTimeout(saveNames.t); s.textContent = tr("unsaved"); }
   }
   function saveNames() {
+    if (VIEW) return;
     window.MW.saveAssignments(cong.congregation, names);
     dirty = false;
     updateSaveUI();
@@ -500,6 +569,7 @@
     return (fileAssign()[weekId] || {})[slot] || "";
   }
   function setName(weekId, slot, value) {
+    if (VIEW) return;
     names[weekId] = names[weekId] || {};
     if (value) names[weekId][slot] = value;
     else if ((fileAssign()[weekId] || {})[slot]) names[weekId][slot] = "";   // cleared on purpose
@@ -593,7 +663,7 @@
   function runChecks() {
     const box = document.getElementById("checks");
     document.querySelectorAll("input.name.warn").forEach(el => { el.classList.remove("warn"); el.removeAttribute("title"); });
-    if (!box) return;
+    if (!box || VIEW) return;
     const wl = w => window.I18N.months(w.label);
     const shown = new Set([...document.querySelectorAll("#sheets .week[data-week]")].map(e => e.dataset.week));
     const items = [];
@@ -607,7 +677,157 @@
     similarMembers(cong.members).forEach(([a, b]) => items.push(tr("chkDup", { a, b })));
     box.hidden = !items.length;
     box.innerHTML = items.length ? `<b>⚠ ${esc(tr("chkTitle"))}</b><ul>${items.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
+    scheduleFreq();
   }
+
+  // ---------------------------------------------------------------- assignment frequency (right side)
+  // How many times each member is assigned, by kind, in a chosen period. Counts what is typed
+  // on the schedule right now (saved or not). Assembly/convention weeks are not counted.
+  const FREQ_KEY = "jwmw-freq-v1";
+  const FCATS = ["chair", "prayer", "treasures", "reading", "student", "assistant", "life", "cbs", "reader"];
+  const fq = Object.assign({ range: "all", sort: "least", who: "all" }, load(FREQ_KEY, {}));
+  const fqOpen = new Set();
+  let shownList = [];
+
+  // Every name box of a week, with the kind of assignment it is.
+  function weekSlots(w) {
+    const out = [{ slot: "chair", cat: "chair" }, { slot: "prayOpen", cat: "prayer" }, { slot: "prayClose", cat: "prayer" }];
+    ["bahandi", "ministry", "life"].forEach(sec => w.sections[sec].forEach(p => {
+      const r = roleFor(p);
+      const roles = r.role ? r.role.split("/").map(x => x.trim()) : [""];
+      for (let i = 0; i < r.slots; i++) {
+        const role = roles[i] || "";
+        let cat;
+        if (role === "Tsirman") cat = "chair";
+        else if (sec === "bahandi") cat = role === "Estudyante" ? "reading" : "treasures";
+        else if (sec === "ministry") cat = role === "Asistant" ? "assistant" : "student";
+        else cat = role === "Tigbasa" ? "reader" : (r.slots > 1 ? "cbs" : "life");
+        out.push({ slot: r.slots === 1 ? "p" + p.num : "p" + p.num + "_" + i, cat, part: p });
+      }
+    }));
+    return out;
+  }
+  const shortDate = d => window.I18N.months(MONTHS[d.getMonth()]).slice(0, 3) + " " + d.getDate();
+
+  function fqRangeWeeks(live) {
+    const ref = shownList[0];
+    if (!ref || fq.range === "all") return live;
+    const y = ref.date.getFullYear(), m = ref.date.getMonth();
+    if (fq.range === "year") return live.filter(w => w.date.getFullYear() === y);
+    const n = fq.range === "6" ? 6 : fq.range === "3" ? 3 : 1;
+    const from = new Date(y, m - n + 1, 1), to = new Date(y, m + 1, 1);
+    return live.filter(w => w.date >= from && w.date < to);
+  }
+
+  function freqData() {
+    const people = new Map();   // normalized name -> row
+    const add = (name, member) => {
+      const k = normName(name);
+      if (!people.has(k)) people.set(k, { key: k, name, member, g: cong.gender[name.toLowerCase()] || "u", n: 0, cats: {}, items: [], last: null, next: null });
+      return people.get(k);
+    };
+    cong.members.forEach(n => add(n, true));
+    const live = weeks.filter(w => !getName(w.id, "_mark"));
+    const inRange = new Set(fqRangeWeeks(live));
+    const today = new Date();
+    live.forEach(w => weekSlots(w).forEach(s => {
+      const v = getName(w.id, s.slot).trim().replace(/\s+/g, " ");
+      if (!normName(v)) return;
+      const p = people.get(normName(v)) || add(v, !cong.members.length);
+      if (w.date <= today) { if (!p.last || w.date > p.last) p.last = w.date; }
+      else if (!p.next || w.date < p.next) p.next = w.date;
+      if (!inRange.has(w)) return;
+      p.n++;
+      p.cats[s.cat] = (p.cats[s.cat] || 0) + 1;
+      p.items.push({ w, cat: s.cat, part: s.part, future: w.date > today });
+    }));
+    return { rows: [...people.values()], count: inRange.size };
+  }
+
+  let freqBuilt = false;
+  function buildFreq() {
+    const el = document.getElementById("freqPanel");
+    el.innerHTML = `<div class="fq-head">
+        <b data-fq-title></b>
+        <div class="fq-ctl">
+          <select data-fq="range"><option value="all"></option><option value="year"></option><option value="6"></option><option value="3"></option><option value="month"></option></select>
+          <select data-fq="sort"><option value="least"></option><option value="most"></option><option value="last"></option><option value="name"></option></select>
+          <select data-fq="who"><option value="all"></option><option value="m"></option><option value="f"></option></select>
+        </div>
+        <div class="fq-sum" data-fq-sum></div>
+      </div>
+      <ul class="fq-list" data-fq-list></ul>`;
+    el.querySelectorAll("select[data-fq]").forEach(s => {
+      s.value = fq[s.dataset.fq];
+      s.addEventListener("change", () => {
+        fq[s.dataset.fq] = s.value;
+        localStorage.setItem(FREQ_KEY, JSON.stringify(fq));
+        renderFreq();
+      });
+    });
+    // remember which names are opened, so typing on the schedule doesn't close them
+    el.addEventListener("toggle", e => {
+      const d = e.target; if (!d.dataset || !d.dataset.k) return;
+      d.open ? fqOpen.add(d.dataset.k) : fqOpen.delete(d.dataset.k);
+    }, true);
+    freqBuilt = true;
+  }
+
+  function renderFreq() {
+    const el = document.getElementById("freqPanel"); if (!el) return;
+    if (!freqBuilt) buildFreq();
+    const ref = shownList[0];
+    const refMonth = ref ? monthLabel(monthKey(ref)) : "";
+    const setOpts = (name, labels) => el.querySelectorAll(`select[data-fq="${name}"] option`).forEach((o, i) => { o.textContent = labels[i]; });
+    el.querySelector("[data-fq-title]").textContent = tr("freqTitle");
+    el.querySelector('[data-fq="range"]').title = tr("freqRangeTitle");
+    el.querySelector('[data-fq="sort"]').title = tr("freqSortTitle");
+    el.querySelector('[data-fq="who"]').title = tr("freqWhoTitle");
+    setOpts("range", [tr("freqRangeAll"), tr("freqRangeYear", { y: ref ? ref.date.getFullYear() : "" }),
+      tr("freqRange6", { m: refMonth }), tr("freqRange3", { m: refMonth }), tr("freqRangeMonth", { m: refMonth })]);
+    setOpts("sort", [tr("freqSortLeast"), tr("freqSortMost"), tr("freqSortLast"), tr("freqSortName")]);
+    setOpts("who", [tr("freqWhoAll"), tr("male"), tr("female")]);
+
+    const { rows: all, count } = freqData();
+    const rows = all.filter(p => fq.who === "all" || p.g === fq.who);
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    const lastT = p => p.last ? p.last.getTime() : -Infinity;
+    rows.sort({
+      least: (a, b) => a.n - b.n || lastT(a) - lastT(b) || byName(a, b),
+      most: (a, b) => b.n - a.n || byName(a, b),
+      last: (a, b) => lastT(a) - lastT(b) || a.n - b.n || byName(a, b),
+      name: byName
+    }[fq.sort] || byName);
+
+    el.querySelector("[data-fq-sum]").textContent = tr("freqWeeks", { n: count }) + " · " + tr("freqTip");
+    const max = Math.max(1, ...rows.map(p => p.n));
+    el.querySelector("[data-fq-list]").innerHTML = rows.length ? rows.map(p => {
+      const cats = FCATS.filter(c => p.cats[c]).map(c => `<span>${esc(tr("fc_" + c))} ${p.cats[c]}</span>`).join("");
+      const items = p.items.sort((a, b) => a.w.date - b.w.date).map(it =>
+        `<li class="${it.future ? "future" : ""}"${it.part ? ` title="${esc(it.part.num + ". " + it.part.title)}"` : ""}>` +
+        `<span>${esc(shortDate(it.w.date))}</span><span>${esc(tr("fc_" + it.cat))}${it.part ? " · #" + it.part.num : ""}</span></li>`).join("");
+      return `<li class="${p.g}${p.n ? "" : " zero"}"><details data-k="${esc(p.key)}"${fqOpen.has(p.key) ? " open" : ""}><summary>
+          <div class="fq-row"><span class="fq-name"><i></i>${esc(p.name)}${p.member ? "" : ` <span class="fq-x" title="${esc(tr("freqNotMember"))}">*</span>`}</span><span class="fq-total">${p.n}</span></div>
+          <div class="fq-bar"><span style="width:${Math.round(p.n / max * 100)}%"></span></div>
+          <div class="fq-meta"><span>${esc(tr("freqLast"))}: ${esc(p.last ? shortDate(p.last) + " " + p.last.getFullYear() : tr("freqNever"))}</span>${p.next ? `<span>${esc(tr("freqNext"))}: ${esc(shortDate(p.next))}</span>` : ""}</div>
+          ${cats ? `<div class="fq-cats">${cats}</div>` : ""}
+        </summary><ul class="fq-detail">${items || `<li>${esc(tr("freqNoneHere"))}</li>`}</ul></details></li>`;
+    }).join("") : `<li><p class="fq-empty">${esc(tr("freqEmpty"))}</p></li>`;
+  }
+  function scheduleFreq() { clearTimeout(scheduleFreq.t); scheduleFreq.t = setTimeout(renderFreq, 120); }
+
+  // Use the empty space right of the paper; if it is too narrow, put the table below.
+  function placeFreq() {
+    const aside = document.querySelector(".side-r"), lay = document.querySelector(".layout");
+    const pageW = Math.max(0, ...[...document.querySelectorAll("#sheets .page-wrap")].map(p => p.offsetWidth));
+    const side = document.querySelector(".side");
+    const sideW = window.innerWidth > 1000 ? side.offsetWidth + 16 : 0;
+    const room = lay.clientWidth - sideW - (pageW + 32) - 16;   // 32 = padding around the paper, 16 = our margin
+    const below = window.innerWidth <= 1000 || room < 200;
+    aside.classList.toggle("below", below);
+    aside.style.width = below ? "" : Math.min(340, room) + "px";
+  }
+  window.addEventListener("resize", () => { clearTimeout(placeFreq.t); placeFreq.t = setTimeout(placeFreq, 100); });
 
   // ---------------------------------------------------------------- render
   function esc(s) {
@@ -618,16 +838,18 @@
   }
   function input(weekId, slot, placeholder, fit) {
     return `<input class="name${fit ? " fit" : ""}" list="people" data-week="${esc(weekId)}" data-slot="${esc(slot)}"
-      value="${esc(getName(weekId, slot))}" placeholder="${esc(placeholder || "")}" autocomplete="off">`;
+      value="${esc(getName(weekId, slot))}" placeholder="${VIEW ? "" : esc(placeholder || "")}" autocomplete="off"${VIEW ? " readonly tabindex=\"-1\"" : ""}>`;
   }
   function nameBox(weekId, slotBase, count, roleLabel) {
     if (count === 1) return `<div class="namebox">${input(weekId, slotBase, tr("name"))}</div>`;
     const ph = String(roleLabel || "").replace(/:$/, "").split("/");
-    const parts = [];
-    for (let i = 0; i < count; i++) {
+    // Viewer: show only the names that are filled in, so an empty reader leaves no stray "/".
+    const idx = [...Array(count).keys()].filter(i => !VIEW || getName(weekId, slotBase + "_" + i));
+    if (!idx.length) idx.push(0);
+    const parts = idx.map((i, n) => {
       const box = input(weekId, slotBase + "_" + i, ph[i] || tr("name"), true);
-      parts.push(`<span class="nm">${box}${i < count - 1 ? '<span class="sep">/</span>' : ""}</span>`);
-    }
+      return `<span class="nm">${box}${n < idx.length - 1 ? '<span class="sep">/</span>' : ""}</span>`;
+    });
     return `<div class="namebox">${parts.join("")}</div>`;
   }
 
@@ -748,6 +970,7 @@
     const list = modeEl.value === "week"
       ? weeks.filter(w => w.id === pickEl.value)
       : weeks.filter(w => monthKey(w) === pickEl.value);
+    shownList = list;
     const L = layout();
     const P = paperSize();
     const per = +L.perPage;
@@ -763,7 +986,7 @@
           <div class="page-inner${cols ? " cols" : ""}">${pg.map(renderWeek).join("")}</div>
           ${CONFIG.formCode ? `<div class="page-foot" style="left:${MARGIN}mm">${esc(CONFIG.formCode)}</div>` : ""}
         </div>
-        <div class="mark-side no-print">${pg.map(markCtl).join("")}</div>
+        ${VIEW ? "" : `<div class="mark-side no-print">${pg.map(markCtl).join("")}</div>`}
         </div>
       </div>`).join("");
     if (list[0]) calMonth = new Date(list[0].date.getFullYear(), list[0].date.getMonth(), 1);
@@ -771,6 +994,7 @@
     document.getElementById("pageSize").textContent = `@page { size: ${P.w}mm ${P.h}mm; margin: 0; }`;
     fitAllInputs();
     fitPages();
+    placeFreq();
     refreshPeople();
   }
 

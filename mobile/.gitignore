@@ -1,0 +1,7 @@
+# Copy of the website, rebuilt by `npm run build`
+www/
+
+# Never commit the Android signing key
+*.p12
+*.jks
+*.keystore

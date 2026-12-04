@@ -1,0 +1,23 @@
+{
+  "name": "midweek-schedule-app",
+  "version": "1.0.0",
+  "description": "Android and iOS app for the midweek schedule website",
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "sync": "npm run build && cap sync",
+    "android": "npm run sync && cap open android",
+    "ios": "npm run sync && cap open ios",
+    "icons": "capacitor-assets generate --iconBackgroundColor \"#f4f1ea\" --splashBackgroundColor \"#f4f1ea\""
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0"
+  },
+  "private": true
+}

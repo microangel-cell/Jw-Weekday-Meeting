@@ -1,0 +1,11 @@
+{
+  "appId": "com.midweekschedule.app",
+  "appName": "Midweek Schedule",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}
