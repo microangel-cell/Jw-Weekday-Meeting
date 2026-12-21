@@ -383,6 +383,11 @@
   #memList li.none { color: #6a717c; font-size: 13px; justify-content: center; }
   #congDlg #memList li button { border: none; background: none; color: #a01818; font-size: 16px; padding: 0 4px; }
   .dlg-foot { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .dlg-save { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid #eceef1; }
+  #congDlg #congSaveBtn { background: var(--bahandi); color: #fff; border-color: var(--bahandi); font-weight: 600; padding: 8px 18px; }
+  #congDlg #congSaveBtn:hover { filter: brightness(1.12); }
+  #congDlg #congSaveBtn:disabled { opacity: .6; cursor: default; }
+  @media (max-width: 640px) { #congDlg #congSaveBtn { flex: 1 1 100%; min-height: 42px; } }
   #congDlg select { font: inherit; font-size: 13.5px; padding: 6px 8px; border: 1px solid #b9bfc8; border-radius: 6px; }
   #memList li > span:first-child { flex: 1; min-width: 0; }
   .gsel { display: inline-flex; margin-right: 6px; }
@@ -566,7 +571,10 @@
   <ul id="memList"></ul>
   <div class="dlg-foot">
     <button type="button" id="memFromTyped" data-i18n="fromTyped" data-i18n-title="fromTypedTitle" title="Idugang ang mga ngalan nga na-type na sa eskedyul">Idugang ang na-type na</button>
-    <span class="muted small" id="congSaved"></span>
+  </div>
+  <div class="dlg-save">
+    <button type="button" id="congSaveBtn" data-i18n="congSaveBtn">Tipigi ang kausaban</button>
+    <span class="muted small" id="congSaved" aria-live="polite"></span>
   </div>
 </dialog>
 
@@ -580,9 +588,9 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261221224238"></script>
-<script src="i18n.js?v=20261221224238"></script>
-<script src="parser.js?v=20261221224238"></script>
+<script src="schedules.js?v=20261221224750"></script>
+<script src="i18n.js?v=20261221224750"></script>
+<script src="parser.js?v=20261221224750"></script>
 <script>
 (function () {
   "use strict";
@@ -1510,6 +1518,31 @@
   $("memFromTyped").onclick = () => {
     const n = addMembers(typedNames());
     $("congSaved").textContent = n ? tr("namesAdded", { n }) : tr("nothingNew");
+  };
+  // "Tipigi ang kausaban": save members (and any unsaved names on the schedule) right now.
+  $("congSaveBtn").onclick = async () => {
+    const btn = $("congSaveBtn"), msg = $("congSaved");
+    clearTimeout(saveCongNow.push); clearTimeout(saveCongNow.t);
+    window.MW.saveCong(cong);
+    if (!sync) {
+      if (dirty) saveNames();
+      msg.textContent = tr("saved");
+      return;
+    }
+    btn.disabled = true; msg.textContent = tr("syncSaving");
+    window.MW.saveAssignments(cong.congregation, names);
+    const sent = pending; pending = {};
+    try {
+      const r = await api({ action: "save", name: cong.congregation, assignments: sent,
+        members: { members: cong.members, removed: cong.removed, gender: cong.gender } });
+      dirty = false; updateSaveUI();
+      applyServer(r);
+      msg.textContent = tr("syncSaved");
+    } catch (e) {
+      mergePending(sent);
+      msg.textContent = tr("syncSaveFail", { err: errText(e) });
+      if (e.code === "wrong_pin" || e.code === "not_claimed" || e.code === "unknown_code") dropSync(e);
+    } finally { btn.disabled = false; }
   };
   $("memFilter").addEventListener("input", renderMembers);
   $("memList").addEventListener("click", e => {
