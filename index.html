@@ -254,11 +254,12 @@
   /* ---------- sheet ---------- */
   #sheets { flex: 1; min-width: 0; padding: 24px 16px 40px; display: flex; flex-direction: column; align-items: safe center; gap: 28px; overflow-x: auto; }
   .page-wrap { flex: none; }
+  .page-box { flex: none; }
   .page-cap { font-size: 12px; color: var(--muted); margin: 0 0 6px 2px; }
   /* A sheet of paper at its real size; the schedule inside is zoomed to fit it. */
   .page {
     position: relative;
-    zoom: var(--pz, 1);   /* on-screen only: fitPages() shrinks the paper to fit narrow screens */
+    transform-origin: 0 0;   /* on screen, fitPages() scales the paper down to fit narrow screens */
     background: #fff;
     box-shadow: 0 2px 10px rgba(0,0,0,.18);
     overflow: hidden;
@@ -395,7 +396,8 @@
     .toolbar, .warnings, .no-print, .page-cap, .cal { display: none !important; }
     .layout { display: block; }
     #sheets { padding: 0; display: block; overflow: visible; }
-    .page { box-shadow: none; break-after: page; page-break-after: always; zoom: 1 !important; }
+    .page { box-shadow: none; break-after: page; page-break-after: always; transform: none !important; }
+    .page-box { width: auto !important; height: auto !important; }
     .page-wrap:last-child .page { break-after: auto; page-break-after: auto; }
     input.name { border-bottom: none; }
     input.name::placeholder { color: transparent; }
@@ -993,10 +995,10 @@
       <div class="page-wrap">
         <div class="page-cap">${esc(tr("pageCap", { paper: name, orient: tr(L.orient).toLowerCase(), i: i + 1, n: pages.length }))}</div>
         <div class="page-row">
-        <div class="page" style="width:${P.w}mm;height:${P.h}mm;padding:${MARGIN}mm">
+        <div class="page-box"><div class="page" style="width:${P.w}mm;height:${P.h}mm;padding:${MARGIN}mm">
           <div class="page-inner${cols ? " cols" : ""}">${pg.map(renderWeek).join("")}</div>
           ${CONFIG.formCode ? `<div class="page-foot" style="left:${MARGIN}mm">${esc(CONFIG.formCode)}</div>` : ""}
-        </div>
+        </div></div>
         ${VIEW ? "" : `<div class="mark-side no-print">${pg.map(markCtl).join("")}</div>`}
         </div>
       </div>`).join("");
@@ -1125,7 +1127,6 @@
   // Zoom each page's content so it fits the printable area, both width and height.
   function fitPages() {
     const host = document.getElementById("sheets");
-    host.style.setProperty("--pz", 1);   // measure at real size
     document.querySelectorAll(".page").forEach(page => {
       const inner = page.querySelector(".page-inner");
       inner.style.zoom = 1;
@@ -1143,9 +1144,17 @@
       ? document.querySelector(".layout").clientWidth - document.querySelector(".side").offsetWidth - 16
       : host.clientWidth;
     avail -= parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-    const row = page.parentElement, mark = row.querySelector(".mark-side");
+    const row = page.closest(".page-row"), mark = row.querySelector(".mark-side");
     if (mark && getComputedStyle(row).flexDirection === "row") avail -= mark.offsetWidth + parseFloat(getComputedStyle(row).columnGap || 0);
-    host.style.setProperty("--pz", Math.min(1, avail / page.offsetWidth).toFixed(4));
+    // transform (not zoom): Safari does not shrink the content reliably when zooms are nested.
+    // offsetWidth/Height ignore the transform, so these are always the real paper size.
+    const z = Math.min(1, avail / page.offsetWidth);
+    host.querySelectorAll(".page").forEach(pg => {
+      const box = pg.parentElement;
+      pg.style.transform = z < 1 ? `scale(${z.toFixed(4)})` : "";
+      box.style.width = z < 1 ? pg.offsetWidth * z + "px" : "";
+      box.style.height = z < 1 ? pg.offsetHeight * z + "px" : "";
+    });
   }
 
   // ---------------------------------------------------------------- name box sizing
