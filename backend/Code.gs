@@ -6,6 +6,8 @@
      Codes  A Code | B PIN | C Congregation | D Claimed at | E Wrong PINs | F Locked until
             | G Email | H Phone | I Same name as
             You fill A and B (or the page makes a code: "Kuhaa ang code"). The script fills C–I.
+            "Kuhaa ang code" gives out your unused codes first (C, G, H, I empty), then makes
+            new ones. To keep a code for someone, write a note in its column G.
             Column I (yellow) lists other codes claimed with the same congregation name:
             contact them with G/H so one congregation does not end up with two codes.
      Data   one row per congregation code: A Code | B Updated | C… the data (JSON, in pieces)
@@ -140,11 +142,25 @@ function register(b) {
   try { recent = JSON.parse(props.getProperty("newCodes") || "[]").filter(t => t > hour); } catch (e) {}
   if (recent.length >= MAX_NEW_PER_HOUR) return fail("too_many");
 
-  const taken = new Set(vals.map(v => cleanCode(v[0])));
-  const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // no O/0 or I/1
-  let code;
-  do { code = "CONG-" + Array.from({ length: 4 }, () => ABC.charAt(Math.floor(Math.random() * ABC.length))).join(""); } while (taken.has(code));
-  const pin = String(100000 + Math.floor(Math.random() * 900000));
+  // Use a code you typed in first (has a PIN, not claimed, columns G–I empty, not locked);
+  // only when none is left, make a new one. Write anything in G to keep a code for someone.
+  const blank = x => String(x == null ? "" : x).trim() === "";
+  const lockedNow = x => (x instanceof Date ? x.getTime() : (x ? Date.parse(x) || 0 : 0)) > Date.now();
+  let code = "", pin = "", row = 0;
+  for (let i = 0; i < vals.length; i++) {
+    const v = vals[i];
+    if (CODE_RE.test(cleanCode(v[0])) && !blank(v[1]) && blank(v[2]) && blank(v[6]) && blank(v[7]) && blank(v[8]) && !lockedNow(v[5])) {
+      row = i + 1; code = cleanCode(v[0]); pin = String(v[1]).trim();
+      if (/^\d{1,5}$/.test(pin)) pin = pin.padStart(6, "0");   // Sheets dropped the leading zeros
+      break;
+    }
+  }
+  if (!row) {
+    const taken = new Set(vals.map(v => cleanCode(v[0])));
+    const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // no O/0 or I/1
+    do { code = "CONG-" + Array.from({ length: 4 }, () => ABC.charAt(Math.floor(Math.random() * ABC.length))).join(""); } while (taken.has(code));
+    pin = String(100000 + Math.floor(Math.random() * 900000));
+  }
 
   // Headers for the new columns (only where row 1 is a header, not a code).
   if (n && !CODE_RE.test(cleanCode(vals[0][0]))) {
@@ -152,10 +168,17 @@ function register(b) {
     codes.getRange(1, 1, 1, 9).setValues([h.map((v, i) => v === "" || v == null ? CODE_HEAD[i] : v)]);
   } else if (!n) codes.getRange(1, 1, 1, 9).setValues([CODE_HEAD]);
 
-  const row = Math.max(codes.getLastRow(), 1) + 1;
-  codes.getRange(row, 1, 1, 3).setNumberFormat("@");
-  codes.getRange(row, 7, 1, 3).setNumberFormat("@");
-  codes.getRange(row, 1, 1, 9).setValues([[code, pin, name, new Date(), 0, "", email, phone, same.map(x => x.code).join(", ")]]);
+  const sameAs = same.map(x => x.code).join(", ");
+  if (row) {                       // your code: fill C–I, keep A and B as they are
+    codes.getRange(row, 3).setNumberFormat("@");
+    codes.getRange(row, 7, 1, 3).setNumberFormat("@");
+    codes.getRange(row, 3, 1, 7).setValues([[name, new Date(), 0, "", email, phone, sameAs]]);
+  } else {                         // a new row
+    row = Math.max(codes.getLastRow(), 1) + 1;
+    codes.getRange(row, 1, 1, 3).setNumberFormat("@");
+    codes.getRange(row, 7, 1, 3).setNumberFormat("@");
+    codes.getRange(row, 1, 1, 9).setValues([[code, pin, name, new Date(), 0, "", email, phone, sameAs]]);
+  }
   if (same.length) {
     codes.getRange(row, 9).setBackground(SAME_COLOR);
     same.forEach(x => {
