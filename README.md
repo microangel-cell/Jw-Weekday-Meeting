@@ -58,6 +58,12 @@ To change the script later: paste the new code, **Save**, then **Deploy → Mana
 - 8 wrong PINs in a row lock the code for 15 minutes.
 - To free a code again, clear its columns C–F in the **Codes** tab and delete its row in the **Data** tab.
 
+## Blank link for another congregation
+
+**https://microangel-cell.github.io/Jw-Weekday-Meeting/?new**
+
+Opens the site without Kapalong Proper's names, members or assignments. The meeting parts (workbooks) still show. The **Kongregasyon** window opens first: type the congregation name, add members, and (optional) connect a congregation code + PIN to share the data across devices. After that, the plain link works on that device too.
+
 ## Viewer page (link to share)
 
 **https://microangel-cell.github.io/Jw-Weekday-Meeting/view.html?c=CONG-XXXX**. After connecting, the link with your code is shown under **Kongregasyon**, with a **Copy** button.

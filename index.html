@@ -627,15 +627,20 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261221234123"></script>
-<script src="i18n.js?v=20261221234123"></script>
-<script src="parser.js?v=20261221234123"></script>
+<script src="schedules.js?v=20261221234510"></script>
+<script src="i18n.js?v=20261221234510"></script>
+<script src="parser.js?v=20261221234510"></script>
 <script>
 (function () {
   "use strict";
 
+  // Blank start for another congregation (index.html?new): leave out the congregation,
+  // names and assignments in schedules.js. The meeting parts (workbooks) still show.
+  const NEW_START = !window.VIEW_ONLY && /(^|[?&])new(=|&|$)/.test(location.search);
+  if (NEW_START) ["congregation", "names", "gender", "assignments"].forEach(k => delete window.__CONFIG[k]);
+
   const CONFIG = Object.assign({
-    congregation: "KAPALONG PROPER CONGREGATION",
+    congregation: "",
     startTime: "5:30",
     openingMinutes: 8,   // opening song + prayer, until the Introduction
     songMinutes: 5,      // middle song
@@ -1513,7 +1518,8 @@
     const oldName = cong.congregation;
     if (!newName) { $("congName").value = oldName; return; }
     // Only spacing/capitals changed, or connected to a code (a code belongs to one congregation): a rename.
-    if (window.MW.sameCong(newName, oldName) || sync) {
+    // No name yet (blank start): this just names it, keeping what was typed so far.
+    if (window.MW.sameCong(newName, oldName) || sync || !oldName) {
       if (!window.MW.sameCong(newName, oldName)) {
         if (dirty) saveNames();
         window.MW.saveCong(cong);
@@ -1536,7 +1542,7 @@
   });
   $("congName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("congName").blur(); } });
   function applyCongName() {
-    CONFIG.congregation = cong.congregation || "KAPALONG PROPER CONGREGATION";
+    CONFIG.congregation = cong.congregation || "";
     document.querySelectorAll(".cong").forEach(el => el.textContent = CONFIG.congregation);
   }
   // "Husto ba ang pangalan?" — resolves with the (possibly corrected) name, or null when cancelled.
@@ -1764,6 +1770,8 @@
   renderSync();
   refreshFromServer(false);   // connected: load what other devices saved
   loadViewer();               // viewer link with ?c=CODE: show the saved assignments
+  // Blank start: ask for the congregation name (or a code) first.
+  if (!VIEW && !cong.congregation) { $("congBtn").click(); $("congName").focus(); }
 })();
 </script>
 </body>
