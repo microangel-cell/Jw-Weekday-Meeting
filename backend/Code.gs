@@ -4,19 +4,24 @@
 
    The Google Sheet has two tabs:
      Codes  A Code | B PIN | C Congregation | D Claimed at | E Wrong PINs | F Locked until
-            You fill A and B. The script fills C–F.
+            | G Email | H Phone | I Same name as
+            You fill A and B (or the page makes a code: "Kuhaa ang code"). The script fills C–I.
+            Column I (yellow) lists other codes claimed with the same congregation name:
+            contact them with G/H so one congregation does not end up with two codes.
      Data   one row per congregation code: A Code | B Updated | C… the data (JSON, in pieces)
             Created and filled by the script. Do not edit by hand.
 
    A congregation connects with its code + PIN. The first connection claims the code
    and uploads that device's members and assignments; later connections load them.
    The viewer link (view.html?c=CODE) reads the assignments without a PIN.
+   "register" makes a new code + PIN for a congregation by itself (name, email and phone needed).
    ===================================================================== */
 
 const CODES = "Codes", DATA = "Data";
 const MAX_FAILS = 8;          // wrong PINs in a row ...
 const LOCK_MINUTES = 15;      // ... lock the code for this long
 const CHUNK = 40000;          // a cell holds at most 50,000 characters
+const MAX_NEW_PER_HOUR = 15;  // new codes made from the page, all together, per hour
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
@@ -47,6 +52,7 @@ function handle(b) {
 
 function route(b) {
   if (b.action === "check") return check();
+  if (b.action === "register") return register(b);
   const code = cleanCode(b.code);
   if (!code) return fail("unknown_code");
   let codes = sheet(CODES);
@@ -103,6 +109,79 @@ function route(b) {
   return fail("bad_request");
 }
 
+// ------------------------------------------------------------------ new code from the page
+// { name, email, phone, data, confirmSame } → a new row in Codes with a random code + PIN.
+// When a code with the same congregation name exists, the first try answers "same_name"
+// (so they can ask their own congregation for the code); confirmSame makes it anyway,
+// and column I links the codes so they can be contacted.
+const CODE_HEAD = ["Code", "PIN", "Congregation", "Claimed at", "Wrong PINs", "Locked until", "Email", "Phone", "Same name as"];
+const SAME_COLOR = "#fff2a8";
+function register(b) {
+  const name = cleanName(b.name);
+  if (!name) return fail("name_missing");
+  const email = String(b.email == null ? "" : b.email).trim().slice(0, 120);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("email_bad");
+  const phone = String(b.phone == null ? "" : b.phone).replace(/[\s().-]/g, "");
+  if (!/^\+?\d{7,15}$/.test(phone)) return fail("phone_bad");
+
+  let codes = sheet(CODES);
+  if (!countCodes(codes) && fixSheet()) codes = sheet(CODES);
+  const n = codes.getLastRow();
+  const vals = n ? codes.getRange(1, 1, n, 9).getValues() : [];
+  const key = sameKey(name);
+  const same = [];
+  vals.forEach((v, i) => { if (CODE_RE.test(cleanCode(v[0])) && v[2] && sameKey(v[2]) === key) same.push({ row: i + 1, code: cleanCode(v[0]), was: String(v[8] || "") }); });
+  if (same.length && !b.confirmSame) return fail("same_name");
+
+  // Not too many at once (protects the sheet from someone pressing it in a loop).
+  const props = PropertiesService.getScriptProperties();
+  const hour = Date.now() - 3600000;
+  let recent = [];
+  try { recent = JSON.parse(props.getProperty("newCodes") || "[]").filter(t => t > hour); } catch (e) {}
+  if (recent.length >= MAX_NEW_PER_HOUR) return fail("too_many");
+
+  const taken = new Set(vals.map(v => cleanCode(v[0])));
+  const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // no O/0 or I/1
+  let code;
+  do { code = "CONG-" + Array.from({ length: 4 }, () => ABC.charAt(Math.floor(Math.random() * ABC.length))).join(""); } while (taken.has(code));
+  const pin = String(100000 + Math.floor(Math.random() * 900000));
+
+  // Headers for the new columns (only where row 1 is a header, not a code).
+  if (n && !CODE_RE.test(cleanCode(vals[0][0]))) {
+    const h = vals[0];
+    codes.getRange(1, 1, 1, 9).setValues([h.map((v, i) => v === "" || v == null ? CODE_HEAD[i] : v)]);
+  } else if (!n) codes.getRange(1, 1, 1, 9).setValues([CODE_HEAD]);
+
+  const row = Math.max(codes.getLastRow(), 1) + 1;
+  codes.getRange(row, 1, 1, 3).setNumberFormat("@");
+  codes.getRange(row, 7, 1, 3).setNumberFormat("@");
+  codes.getRange(row, 1, 1, 9).setValues([[code, pin, name, new Date(), 0, "", email, phone, same.map(x => x.code).join(", ")]]);
+  if (same.length) {
+    codes.getRange(row, 9).setBackground(SAME_COLOR);
+    same.forEach(x => {
+      const c = codes.getRange(x.row, 9);
+      c.setNumberFormat("@");
+      c.setValue(x.was ? x.was + ", " + code : code);
+      c.setBackground(SAME_COLOR);
+    });
+  }
+  recent.push(Date.now());
+  props.setProperty("newCodes", JSON.stringify(recent));
+
+  const d = b.data || {};
+  const data = Object.assign(cleanMembers(d), { assignments: applyChanges({}, d.assignments) });
+  writeData(code, data);
+  const r = view(code, name, data, true);
+  r.pin = pin;            // only here, once: the page shows it to write down
+  r.sameName = same.length > 0;
+  return r;
+}
+// "Kapalong Proper Congregation" and "proper kapalong" give the same key.
+function sameKey(n) {
+  return cleanName(n).toUpperCase().replace(/[^A-Z0-9 ]/g, " ").split(/\s+/)
+    .filter(w => w && !/^(CONGREGATION|KONGREGASYON|CONG)$/.test(w)).sort().join(" ");
+}
+
 // What the page gets back (never the PIN).
 function view(code, name, d, claimed) {
   return {
@@ -156,9 +235,7 @@ function sheet(name) {
   let s = ss.getSheetByName(name);
   if (!s) {
     s = ss.insertSheet(name);
-    s.appendRow(name === CODES
-      ? ["Code", "PIN", "Congregation", "Claimed at", "Wrong PINs", "Locked until"]
-      : ["Code", "Updated", "Data (do not edit)"]);
+    s.appendRow(name === CODES ? CODE_HEAD : ["Code", "Updated", "Data (do not edit)"]);
     s.setFrozenRows(1);
   }
   return s;

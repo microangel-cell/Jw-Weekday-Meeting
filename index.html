@@ -430,6 +430,18 @@
   #congDlg .sync .go { background: var(--bahandi); color: #fff; border-color: var(--bahandi); white-space: nowrap; }
   .sync-note { margin: 6px 0 0; }
   .sync-msg { margin: 8px 0 0; font-size: 12.5px; }
+  .sync-reg { margin-top: 10px; }
+  .sync-reg summary { cursor: pointer; color: var(--bahandi); font-weight: 600; font-size: 13.5px; }
+  .sync-reg[open] summary { margin-bottom: 8px; }
+  .sync-reg > input { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+  .sync-reg .addrow { margin-bottom: 6px; }
+  .sync-reg .addrow input { flex: 1; min-width: 0; }
+  #syncRegBtn { width: 100%; }
+  .sync-got { margin-top: 10px; padding: 10px 12px; background: #fff8d6; border: 1px solid #e6cf6a; border-radius: 8px; }
+  .sync-got-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; }
+  .sync-got code { font: 700 17px/1 Consolas, monospace; background: #fff; border: 1px solid #d9c25a; border-radius: 5px; padding: 5px 8px; letter-spacing: 1px; user-select: all; }
+  .sync-got #syncGotCopy { margin-left: auto; }
+  .sync-got p { margin: 8px 0 0; color: #5a4a00; }
   .sync-msg:empty { display: none; }
   .sync-msg.err { color: #a01818; }
   .sync-msg.ok { color: #2a7a2a; }
@@ -547,6 +559,7 @@
       <div class="sync-on">
         <span class="ok">✓</span><span data-i18n="syncConnected">Konektado sa code</span> <code id="syncCode"></code>
         <span class="sp"></span>
+        <button type="button" id="syncShowPin" data-i18n="syncShowPin">Ipakita ang PIN</button>
         <button type="button" id="syncRefresh" data-i18n="syncRefresh">I-refresh</button>
         <button type="button" id="syncOff" data-i18n="syncOff">Idiskonekta</button>
       </div>
@@ -563,8 +576,25 @@
         <button type="button" id="syncJoin" class="go" data-i18n="syncJoin">Konektar</button>
       </div>
       <p class="muted small sync-note" data-i18n="syncNote"></p>
+      <!-- No code yet: the page makes one (a new row in the Codes tab, with email + phone). -->
+      <details id="syncReg" class="sync-reg">
+        <summary data-i18n="syncRegSum">Wala pay code? Kuhaa dinhi</summary>
+        <input type="text" id="syncRegName" data-i18n-ph="syncRegNamePh" placeholder="Ngalan sa kongregasyon" autocomplete="off">
+        <div class="addrow">
+          <input type="email" id="syncRegEmail" data-i18n-ph="syncRegEmailPh" placeholder="Email" autocomplete="email" inputmode="email">
+          <input type="tel" id="syncRegPhone" data-i18n-ph="syncRegPhonePh" placeholder="Numero sa telepono" autocomplete="tel" inputmode="tel">
+        </div>
+        <button type="button" id="syncRegBtn" class="go" data-i18n="syncRegBtn">Kuhaa ang code ug PIN</button>
+        <p class="muted small sync-note" data-i18n="syncRegNote"></p>
+      </details>
     </div>
     <p id="syncMsg" class="sync-msg"></p>
+    <!-- The code + PIN, to write down (after "Kuhaa ang code", or "Ipakita ang PIN"). -->
+    <div id="syncGot" class="sync-got" hidden>
+      <div class="sync-got-row"><span>Code</span> <code id="syncGotCode"></code> <span>PIN</span> <code id="syncGotPin"></code>
+        <button type="button" id="syncGotCopy" data-i18n="syncCopy">Kopyaha</button></div>
+      <p class="small" data-i18n="syncGotNote">Isulat o i-screenshot kini. Kinahanglan kini sa ubang device ug sa uban ninyong igsoon nga mo-type.</p>
+    </div>
     <!-- Transfer a congregation's data on this device to a code (its PIN is required). -->
     <div id="syncMove" class="sync-move" hidden>
       <div class="fld small"><span data-i18n="syncMoveLabel">Ibalhin ang datos sa kongregasyon ngadto sa</span></div>
@@ -627,9 +657,9 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261221234510"></script>
-<script src="i18n.js?v=20261221234510"></script>
-<script src="parser.js?v=20261221234510"></script>
+<script src="schedules.js?v=20261221235612"></script>
+<script src="i18n.js?v=20261221235612"></script>
+<script src="parser.js?v=20261221235612"></script>
 <script>
 (function () {
   "use strict";
@@ -1628,12 +1658,19 @@
   // ---------------------------------------------------------------- congregation code (dialog)
   function setSync(v) {
     sync = v;
+    if (!v) showGot(null);
     if (v) localStorage.setItem(SYNC_KEY, JSON.stringify(v)); else localStorage.removeItem(SYNC_KEY);
     renderSync();
   }
   function dropSync(e) {
     setSync(null);
     syncMsg(tr("syncLost", { err: errText(e) }), "err");
+  }
+  function showGot(v) {
+    $("syncGot").hidden = !v;
+    $("syncGotCode").textContent = v ? v.code : "";
+    $("syncGotPin").textContent = v ? v.pin : "";
+    $("syncShowPin").textContent = tr(v ? "syncHidePin" : "syncShowPin");
   }
   function syncMsg(text, kind) { const m = $("syncMsg"); m.textContent = text || ""; m.className = "sync-msg " + (kind || ""); }
   const viewerLink = code => new URL("view.html?c=" + encodeURIComponent(code), location.href).href;
@@ -1692,6 +1729,49 @@
     } catch (e) {
       moveMsg(errText(e), "err");
     } finally { btn.disabled = false; }
+  };
+  // "Wala pay code? Kuhaa dinhi": make a new code + PIN for this congregation.
+  $("syncReg").addEventListener("toggle", () => {
+    if ($("syncReg").open && !$("syncRegName").value) $("syncRegName").value = cong.congregation || "";
+  });
+  async function register(confirmSame) {
+    const name = $("syncRegName").value.trim().replace(/\s+/g, " ");
+    const email = $("syncRegEmail").value.trim(), phone = $("syncRegPhone").value.trim();
+    const need = !name ? "syncRegName" : !email ? "syncRegEmail" : !phone ? "syncRegPhone" : "";
+    if (need) { syncMsg(tr(need === "syncRegName" ? "err_name_missing" : need === "syncRegEmail" ? "err_email_bad" : "err_phone_bad"), "err"); $(need).focus(); return; }
+    const btn = $("syncRegBtn");
+    btn.disabled = true; syncMsg(tr("syncWorking"));
+    window.MW.saveAssignments(cong.congregation, names);
+    // This device's members and assignments go along only when they belong to this congregation.
+    const mine = !cong.congregation || window.MW.sameCong(name, cong.congregation);
+    const data = mine ? { members: cong.members, removed: cong.removed, gender: cong.gender, assignments: names } : {};
+    try {
+      const r = await api({ action: "register", code: "", pin: "", name, email, phone, confirmSame: !!confirmSame, data });
+      pending = {}; dirty = false; updateSaveUI();
+      setSync({ code: r.code, pin: r.pin });
+      applyServer(r);
+      $("syncReg").open = false;
+      ["syncRegName", "syncRegEmail", "syncRegPhone"].forEach(id => $(id).value = "");
+      showGot({ code: r.code, pin: r.pin });
+      syncMsg(tr(r.sameName ? "syncRegSame" : "syncDoneClaim", { code: r.code }), "ok");
+    } catch (e) {
+      if (e.code === "same_name") {
+        btn.disabled = false;
+        if (confirm(tr("syncRegSameAsk", { name }))) return register(true);
+        syncMsg(""); return;
+      }
+      // An Apps Script deployment from before this feature answers "unknown_code".
+      syncMsg(e.code === "unknown_code" ? tr("err_reg_old") : errText(e), "err");
+    } finally { btn.disabled = false; }
+  }
+  $("syncRegBtn").onclick = () => register(false);
+  $("syncRegPhone").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); register(false); } });
+  $("syncShowPin").onclick = () => showGot($("syncGot").hidden && sync ? sync : null);
+  $("syncGotCopy").onclick = async () => {
+    const text = "Code: " + $("syncGotCode").textContent + "  PIN: " + $("syncGotPin").textContent;
+    try { await navigator.clipboard.writeText(text); } catch {}
+    $("syncGotCopy").textContent = tr("syncGotCopied");
+    setTimeout(() => $("syncGotCopy").textContent = tr("syncCopy"), 1500);
   };
   $("syncMovePin").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("syncMoveBtn").click(); } });
   $("syncJoin").onclick = async () => {

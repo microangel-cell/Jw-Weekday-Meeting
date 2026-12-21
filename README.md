@@ -56,7 +56,15 @@ To change the script later: paste the new code, **Save**, then **Deploy → Mana
 - After that, **I-save** saves online, and member changes are saved online right away. Other devices pick up changes when the page is opened or brought back to the front, or with **I-refresh**.
 - Two people typing different parts at the same time do not overwrite each other: only the changed boxes are sent.
 - 8 wrong PINs in a row lock the code for 15 minutes.
-- To free a code again, clear its columns C–F in the **Codes** tab and delete its row in the **Data** tab.
+- To free a code again, clear its columns C–I in the **Codes** tab and delete its row in the **Data** tab.
+
+### Getting a code without the admin ("Wala pay code? Kuhaa dinhi")
+
+Under **Kongregasyon**, a congregation with no code types its name, an email and a phone number and presses **Kuhaa ang code ug PIN**. The script adds a new row to the **Codes** tab with a random code and 6-digit PIN, the email (column G) and phone (column H), and connects the device. The code and PIN are shown to write down; later, **Ipakita ang PIN** shows them again on that device.
+
+- If a code with the same congregation name already exists (capitals, spacing, word order and the word "Congregation" ignored), the page first suggests asking their own congregation for the code. If they go ahead anyway, column **I (Same name as)** of both rows names the other code, in yellow: use G/H to contact them.
+- At most 15 new codes per hour from the page. Email and phone are never sent back to any page.
+- After updating `backend/Code.gs`, redeploy it (**Deploy → Manage deployments → ✏ → Version: New version → Deploy**) so the web app URL stays the same.
 
 ## Blank link for another congregation
 
