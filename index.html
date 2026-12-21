@@ -28,6 +28,8 @@
     --link: #1f6fc0;
   }
   * { box-sizing: border-box; }
+  /* iPhone enlarges "small" text by itself, which breaks the shrunken paper preview. */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
     margin: 0;
     font-family: Calibri, "Segoe UI", Arial, sans-serif;
