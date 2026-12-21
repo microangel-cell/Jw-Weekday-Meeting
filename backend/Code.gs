@@ -21,6 +21,7 @@ const CHUNK = 40000;          // a cell holds at most 50,000 characters
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.view) return out(handle({ action: "view", code: p.view }));
+  if (p.check) return out(handle({ action: "check" }));
   return out({ ok: true, service: "midweek-schedule" });
 }
 
@@ -45,10 +46,12 @@ function handle(b) {
 }
 
 function route(b) {
+  if (b.action === "check") return check();
   const code = cleanCode(b.code);
   if (!code) return fail("unknown_code");
-  const codes = sheet(CODES);
-  const row = findRow(codes, code);
+  let codes = sheet(CODES);
+  let row = findRow(codes, code);
+  if (!row && fixSheet()) { codes = sheet(CODES); row = findRow(codes, code); }   // codes in another tab?
   if (!row) return fail("unknown_code");
   const rec = readCode(codes, row);
 
@@ -159,6 +162,53 @@ function sheet(name) {
     s.setFrozenRows(1);
   }
   return s;
+}
+
+// ------------------------------------------------------------------ keeping the sheet in shape
+// A code looks like CONG-2EW2: letters, a dash, then 3 or more letters/digits.
+const CODE_RE = /^[A-Z]+-[A-Z0-9]{3,}$/;
+function countCodes(s) {
+  const n = s.getLastRow();
+  if (!n) return 0;
+  return s.getRange(1, 1, n, 1).getValues().filter(r => CODE_RE.test(cleanCode(r[0]))).length;
+}
+
+// If the codes were typed into a tab with another name, that tab becomes "Codes"
+// (an empty "Codes" tab made by mistake is removed). Returns true when something changed.
+function fixSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tabs = ss.getSheets();
+  const current = tabs.filter(s => s.getName() === CODES)[0] || null;
+  if (current && countCodes(current) > 0) return false;
+  let best = null, bestN = 0;
+  tabs.forEach(s => {
+    if (s === current || s.getName() === DATA) return;
+    const n = countCodes(s);
+    if (n > bestN) { best = s; bestN = n; }
+  });
+  if (!best) return false;
+  if (current) {
+    if (current.getLastRow() <= 1) ss.deleteSheet(current);           // only a header: made by mistake
+    else current.setName(CODES + " (old " + new Date().toISOString().slice(0, 10) + ")");
+  }
+  best.setName(CODES);
+  // Headers for the columns the script fills in (only where row 1 is a header, not a code).
+  if (!CODE_RE.test(cleanCode(best.getRange(1, 1).getValue()))) {
+    const h = best.getRange(1, 1, 1, 6).getValues()[0];
+    const want = ["Code", "PIN", "Congregation", "Claimed at", "Wrong PINs", "Locked until"];
+    best.getRange(1, 1, 1, 6).setValues([h.map((v, i) => v === "" || v == null ? want[i] : v)]);
+  }
+  return true;
+}
+
+// What the script sees (no PINs, no code list): ?check=1
+function check() {
+  const fixed = fixSheet();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  return {
+    ok: true, fixed, spreadsheet: ss.getName(),
+    tabs: ss.getSheets().map(s => ({ name: s.getName(), rows: s.getLastRow(), codes: countCodes(s) }))
+  };
 }
 
 // Row number (1-based) of a code in column A, or 0.
