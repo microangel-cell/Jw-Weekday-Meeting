@@ -60,7 +60,11 @@ To change the script later: paste the new code, **Save**, then **Deploy → Mana
 
 ### Getting a code without the admin ("Wala pay code? Kuhaa dinhi")
 
-Under **Kongregasyon**, a congregation with no code types its name, an email and a phone number and presses **Kuhaa ang code ug PIN**. The script adds a new row to the **Codes** tab with a random code and 6-digit PIN, the email (column G) and phone (column H), and connects the device. The code and PIN are shown to write down; later, **Ipakita ang PIN** shows them again on that device.
+Under **Kongregasyon**, a congregation with no code types its name, an email and a phone number and presses **Kuhaa ang code ug PIN**. The script gives them one of your unused codes first (a row with a code and PIN whose columns C, G, H and I are empty) and fills in the name, email (column G) and phone (column H). When none is left, it adds a new row with a random code and 6-digit PIN. The device connects right away.
+
+**To keep a code for someone you sent it to, write a note in its column G** (e.g. "gihatag kang …"); the page then skips it.
+
+The code and PIN are shown to write down; later, **Ipakita ang PIN** shows them again on that device.
 
 - If a code with the same congregation name already exists (capitals, spacing, word order and the word "Congregation" ignored), the page first suggests asking their own congregation for the code. If they go ahead anyway, column **I (Same name as)** of both rows names the other code, in yellow: use G/H to contact them.
 - At most 15 new codes per hour from the page. Email and phone are never sent back to any page.
