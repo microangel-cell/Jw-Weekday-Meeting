@@ -468,6 +468,7 @@
   </aside>
 </div>
 <datalist id="people"></datalist>
+<datalist id="peopleM"></datalist><!-- brothers only: chairman, prayers, Bahandi and Kristohanong Pagkinabuhi parts -->
 
 <dialog id="congDlg">
   <form method="dialog" class="dlg-head">
@@ -601,9 +602,11 @@
   function refreshPeople() {
     renderMemPanel();
     runChecks();
-    const set = new Set(cong.members.length ? cong.members : typedNames());
-    const dl = document.getElementById("people");
-    dl.innerHTML = [...set].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">`).join("");
+    const all = [...new Set(cong.members.length ? cong.members : typedNames())].sort((a, b) => a.localeCompare(b));
+    const opts = list => list.map(n => `<option value="${esc(n)}">`).join("");
+    document.getElementById("people").innerHTML = opts(all);
+    // Brothers: everyone not marked as a sister (members with no gender set yet stay in).
+    document.getElementById("peopleM").innerHTML = opts(all.filter(n => cong.gender[n.toLowerCase()] !== "f"));
   }
 
   // ---------------------------------------------------------------- checks
@@ -849,18 +852,18 @@
   function descHtml(d) {
     return esc(d).replace(/I-play ang VIDEO/g, '<span class="vid">I-play ang VIDEO</span>');
   }
-  function input(weekId, slot, placeholder, fit) {
-    return `<input class="name${fit ? " fit" : ""}" list="people" data-week="${esc(weekId)}" data-slot="${esc(slot)}"
+  function input(weekId, slot, placeholder, fit, list = "people") {
+    return `<input class="name${fit ? " fit" : ""}" list="${list}" data-week="${esc(weekId)}" data-slot="${esc(slot)}"
       value="${esc(getName(weekId, slot))}" placeholder="${VIEW ? "" : esc(placeholder || "")}" autocomplete="off"${VIEW ? " readonly tabindex=\"-1\"" : ""}>`;
   }
-  function nameBox(weekId, slotBase, count, roleLabel) {
-    if (count === 1) return `<div class="namebox">${input(weekId, slotBase, tr("name"))}</div>`;
+  function nameBox(weekId, slotBase, count, roleLabel, list) {
+    if (count === 1) return `<div class="namebox">${input(weekId, slotBase, tr("name"), false, list)}</div>`;
     const ph = String(roleLabel || "").replace(/:$/, "").split("/");
     // Viewer: show only the names that are filled in, so an empty reader leaves no stray "/".
     const idx = [...Array(count).keys()].filter(i => !VIEW || getName(weekId, slotBase + "_" + i));
     if (!idx.length) idx.push(0);
     const parts = idx.map((i, n) => {
-      const box = input(weekId, slotBase + "_" + i, ph[i] || tr("name"), true);
+      const box = input(weekId, slotBase + "_" + i, ph[i] || tr("name"), true, list);
       return `<span class="nm">${box}${n < idx.length - 1 ? '<span class="sep">/</span>' : ""}</span>`;
     });
     return `<div class="namebox">${parts.join("")}</div>`;
@@ -879,13 +882,13 @@
       `<tr><td class="time">${fmt(time)}</td><td class="part" colspan="2"><span class="bullet">•</span> ${tr("song")} [${song ?? "?"}]</td><td class="names">${extra || ""}</td></tr>`;
 
     rows.push(`<tr class="weekbar"><td colspan="2">[${esc(window.I18N.months(w.label))}] &nbsp;|&nbsp; ${esc(w.reading.toUpperCase())}</td>
-      <td class="chair-label">${tr("chairman")}</td><td class="names">${input(w.id, "chair", tr("chairman"))}</td></tr>`);
+      <td class="chair-label">${tr("chairman")}</td><td class="names">${input(w.id, "chair", tr("chairman"), false, "peopleM")}</td></tr>`);
 
     if (w.note) rows.push(`<tr class="note-row"><td colspan="4">${esc(w.note)}</td></tr>`);
 
     const hasParts = w.sections.bahandi.length + w.sections.ministry.length + w.sections.life.length > 0;
     if (hasParts) {
-      rows.push(songRow(t, w.songs[0], `<span class="inline-name">${tr("prayer")}: ${input(w.id, "prayOpen", tr("prayer"), true)}</span>`));
+      rows.push(songRow(t, w.songs[0], `<span class="inline-name">${tr("prayer")}: ${input(w.id, "prayOpen", tr("prayer"), true, "peopleM")}</span>`));
       t += CONFIG.openingMinutes;
       rows.push(`<tr><td class="time">${fmt(t)}</td><td class="part" colspan="3"><span class="bullet">•</span> ${tr("intro")} <span class="min">(1 ${tr("min")})</span></td></tr>`);
       t += 1;
@@ -908,7 +911,7 @@
             <td class="time">${fmt(t)}</td>
             <td class="part"><span class="ptitle ${S.t}">${p.num}. ${esc(p.title)}</span> <span class="min">(${p.minutes ?? "?"} min.)</span>${desc}</td>
             <td class="role">${esc(r.label)}</td>
-            <td class="names">${nameBox(w.id, "p" + p.num, r.slots, r.label)}</td></tr>`);
+            <td class="names">${nameBox(w.id, "p" + p.num, r.slots, r.label, key === "ministry" ? "people" : "peopleM")}</td></tr>`);
           alt = !alt;
           t += (p.minutes || 0) + (r.counsel ? 1 : 0);
         });
@@ -916,7 +919,7 @@
 
       rows.push(`<tr><td class="time">${fmt(t)}</td><td class="part" colspan="3">${tr("concl")} <span class="min">(3 ${tr("min")})</span></td></tr>`);
       t += 3;
-      rows.push(songRow(t, w.songs[2], `<span class="inline-name">${tr("prayer")}: ${input(w.id, "prayClose", tr("prayer"), true)}</span>`));
+      rows.push(songRow(t, w.songs[2], `<span class="inline-name">${tr("prayer")}: ${input(w.id, "prayClose", tr("prayer"), true, "peopleM")}</span>`));
     }
 
     const mark = getName(w.id, "_mark");
