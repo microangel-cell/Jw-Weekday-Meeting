@@ -5,11 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Midweek Meeting Schedule</title>
 <link rel="icon" href="logo.svg">
-<meta http-equiv="refresh" content="0; url=index.html?view">
 </head>
 <body>
-<!-- Shareable viewer link: opens the schedule read-only. -->
-<script>location.replace("index.html?view" + location.hash);</script>
+<!-- Shareable viewer link: opens the schedule read-only.
+     view.html?c=CONG-XXXX shows that congregation's saved assignments (live from the Google Sheet). -->
+<script>
+  var q = location.search.replace(/^\?/, "");
+  location.replace("index.html?view" + (q ? "&" + q : "") + location.hash);
+</script>
 <p><a href="index.html?view">Open the schedule</a></p>
 </body>
 </html>
