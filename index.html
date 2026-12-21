@@ -383,6 +383,19 @@
   #memList li.none { color: #6a717c; font-size: 13px; justify-content: center; }
   #congDlg #memList li button { border: none; background: none; color: #a01818; font-size: 16px; padding: 0 4px; }
   .dlg-foot { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  /* "Husto ba ang pangalan?" */
+  dialog#nameDlg { width: min(380px, 92vw); padding: 18px 18px 14px; border: 1px solid #c9ced6; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.3); font-family: inherit; }
+  dialog#nameDlg::backdrop { background: rgba(20,30,45,.35); }
+  #nameDlg h3 { margin: 0 0 4px; font-size: 17px; }
+  #nameDlg p { margin: 0 0 10px; }
+  #nameDlg p:empty { display: none; }
+  #nameCheckIn { display: block; width: 100%; font: inherit; font-size: 17px; font-weight: 600; padding: 9px 10px; border: 2px solid var(--bahandi); border-radius: 6px; margin-bottom: 6px; }
+  .nd-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  .nd-btns button { font: inherit; font-size: 14px; padding: 8px 16px; border: 1px solid #b9bfc8; border-radius: 6px; background: #fff; cursor: pointer; }
+  .nd-btns button:hover { background: #f1f3f6; }
+  .nd-btns #nameCheckOk { background: var(--bahandi); border-color: var(--bahandi); color: #fff; font-weight: 600; min-width: 96px; }
+  .nd-btns #nameCheckOk:hover { filter: brightness(1.12); }
+  @media (max-width: 640px) { #nameCheckIn { font-size: 18px; } .nd-btns button { flex: 1; min-height: 42px; } }
   .dlg-save { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid #eceef1; }
   #congDlg #congSaveBtn { background: var(--bahandi); color: #fff; border-color: var(--bahandi); font-weight: 600; padding: 8px 18px; }
   #congDlg #congSaveBtn:hover { filter: brightness(1.12); }
@@ -503,6 +516,20 @@
 <datalist id="people"></datalist>
 <datalist id="peopleM"></datalist><!-- brothers only: chairman, prayers, Bahandi and Kristohanong Pagkinabuhi parts -->
 
+<!-- Shown before a member is added: check the spelling (the name can still be edited). -->
+<dialog id="nameDlg">
+  <form method="dialog">
+    <h3 data-i18n="nameCheckTitle">Husto ba ang pangalan?</h3>
+    <p class="muted small" data-i18n="nameCheckHint">Susiha ang spelling. Puwede pa nimo usbon.</p>
+    <input type="text" id="nameCheckIn" autocomplete="off" spellcheck="false">
+    <p class="muted small" id="nameCheckGender"></p>
+    <div class="nd-btns">
+      <button type="button" id="nameCheckNo" data-i18n="nameCheckNo">Kanselahon</button>
+      <button type="submit" value="ok" id="nameCheckOk" data-i18n="nameCheckOk">Husto</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="congDlg">
   <form method="dialog" class="dlg-head">
     <h2 data-i18n="cong">Kongregasyon</h2>
@@ -588,9 +615,9 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261221224750"></script>
-<script src="i18n.js?v=20261221224750"></script>
-<script src="parser.js?v=20261221224750"></script>
+<script src="schedules.js?v=20261221233143"></script>
+<script src="i18n.js?v=20261221233143"></script>
+<script src="parser.js?v=20261221233143"></script>
 <script>
 (function () {
   "use strict";
@@ -1500,9 +1527,28 @@
     CONFIG.congregation = cong.congregation || "KAPALONG PROPER CONGREGATION";
     document.querySelectorAll(".cong").forEach(el => el.textContent = CONFIG.congregation);
   }
-  const addOne = () => {
-    const n = $("memNew").value.trim().replace(/\s+/g, " ");
+  // "Husto ba ang pangalan?" — resolves with the (possibly corrected) name, or null when cancelled.
+  function askName(name, g) {
+    return new Promise(resolve => {
+      const d = $("nameDlg"), inp = $("nameCheckIn");
+      inp.value = name;
+      $("nameCheckGender").textContent = g ? tr(g === "f" ? "female" : "male") : "";
+      d.returnValue = "";
+      d.addEventListener("close", () => {
+        const v = inp.value.trim().replace(/\s+/g, " ");
+        resolve(d.returnValue === "ok" && v ? v : null);
+      }, { once: true });
+      d.showModal();
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    });
+  }
+  $("nameCheckNo").onclick = () => $("nameDlg").close("");
+  const addOne = async () => {
+    let n = $("memNew").value.trim().replace(/\s+/g, " ");
     if (!n) return;
+    n = await askName(n, $("memGender").value);
+    if (!n) { $("memNew").focus(); return; }
     const exact = cong.members.some(m => m.toLowerCase() === n.toLowerCase());
     const similar = exact ? [] : similarMembers(cong.members.concat(n)).filter(p => p.includes(n)).map(p => p[0] === n ? p[1] : p[0]);
     if (similar.length && !confirm(tr("chkDupAdd", { name: n, other: similar.join(", ") }))) { $("memNew").focus(); return; }
