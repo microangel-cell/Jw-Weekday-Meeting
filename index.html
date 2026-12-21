@@ -518,6 +518,13 @@
         <input type="text" id="syncLink" readonly>
         <button type="button" id="syncCopy" class="go" data-i18n="syncCopy">Kopyaha</button>
       </div>
+      <div id="syncMove" hidden>
+        <label class="fld small" for="syncMoveFrom"><span data-i18n="syncMoveLabel">Ibalhin dinhi ang datos sa laing kongregasyon niining device</span></label>
+        <div class="addrow">
+          <select id="syncMoveFrom"></select>
+          <button type="button" id="syncMoveBtn" class="go" data-i18n="syncMoveBtn">Ibalhin</button>
+        </div>
+      </div>
     </div>
     <div id="syncForm">
       <div class="addrow">
@@ -573,9 +580,9 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261221220239"></script>
-<script src="i18n.js?v=20261221220239"></script>
-<script src="parser.js?v=20261221220239"></script>
+<script src="schedules.js?v=20261221224238"></script>
+<script src="i18n.js?v=20261221224238"></script>
+<script src="parser.js?v=20261221224238"></script>
 <script>
 (function () {
   "use strict";
@@ -710,6 +717,7 @@
     applyCongName();
     if ($("congDlg").open) { $("congName").value = cong.congregation; renderMembers(); }
     render();
+    renderSync();   // the congregation may have switched: refresh the "move data" list
   }
   async function pushMembers() {
     if (!sync) return;
@@ -1448,6 +1456,7 @@
     $("congName").value = cong.congregation || CONFIG.congregation;
     $("memFilter").value = "";
     renderMembers();
+    renderSync();
     $("congDlg").showModal();
     $("memNew").focus();
   };
@@ -1537,7 +1546,49 @@
     $("syncForm").hidden = !!sync;
     $("syncCode").textContent = sync ? sync.code : "";
     $("syncLink").value = sync ? viewerLink(sync.code) : "";
+    // Data this browser keeps under other congregation names (e.g. from before connecting).
+    const others = sync ? window.MW.otherCongs(window.__CONFIG) : [];
+    $("syncMove").hidden = !others.length;
+    $("syncMoveFrom").innerHTML = others.map(c =>
+      `<option value="${esc(c.name)}">${esc(c.name)} — ${esc(tr("syncMoveCount", { m: c.members, a: c.slots }))}</option>`).join("");
   }
+  // Move another local congregation's members, genders and saved assignments into the connected one.
+  $("syncMoveBtn").onclick = async () => {
+    const from = $("syncMoveFrom").value;
+    if (!from || !sync) return;
+    if (!confirm(tr("syncMoveConfirm", { from, to: cong.congregation }))) return;
+    const src = window.MW.loadCong(window.__CONFIG, from);
+    const srcA = window.MW.loadAssignments(from);
+    const have = new Set(cong.members.map(n => n.toLowerCase()));
+    let addedM = 0;
+    src.members.forEach(n => { if (!have.has(n.toLowerCase())) { have.add(n.toLowerCase()); cong.members.push(n); addedM++; } });
+    const gone = new Set((src.removed || []).map(n => n.toLowerCase()));   // deleted there: delete here too
+    cong.members = cong.members.filter(n => !gone.has(n.toLowerCase())).sort((a, b) => a.localeCompare(b));
+    cong.removed = [...new Set([...(cong.removed || []), ...(src.removed || [])])];
+    Object.assign(cong.gender, src.gender);
+    let slots = 0;
+    Object.entries(srcA).forEach(([w, s]) => Object.entries(s).forEach(([k, v]) => {
+      names[w] = names[w] || {};
+      if ((names[w][k] ?? null) === v) return;
+      names[w][k] = v;
+      pending[w] = pending[w] || {};
+      pending[w][k] = v;
+      if (v) slots++;
+    }));
+    const btn = $("syncMoveBtn");
+    btn.disabled = true; syncMsg(tr("syncWorking"));
+    const sent = pending; pending = {};
+    try {
+      const r = await api({ action: "save", name: cong.congregation, assignments: sent,
+        members: { members: cong.members, removed: cong.removed, gender: cong.gender } });
+      dirty = false; updateSaveUI();
+      applyServer(r);
+      syncMsg(tr("syncMoveDone", { m: addedM, a: slots }), "ok");
+    } catch (e) {
+      mergePending(sent);
+      syncMsg(tr("syncSaveFail", { err: errText(e) }), "err");
+    } finally { btn.disabled = false; }
+  };
   $("syncJoin").onclick = async () => {
     const btn = $("syncJoin");
     const code = $("syncCodeIn").value.trim().toUpperCase(), pin = $("syncPinIn").value.trim();
