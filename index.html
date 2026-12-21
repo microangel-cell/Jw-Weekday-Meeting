@@ -420,7 +420,12 @@
   .sync-on code { font: 700 14px/1 Consolas, monospace; background: #fff; border: 1px solid #c9d6e4; border-radius: 5px; padding: 4px 8px; letter-spacing: .5px; }
   .sync-on .sp { flex: 1; }
   .sync .addrow input { min-width: 0; }
-  #syncCodeIn { text-transform: uppercase; }
+  #syncCodeIn, #syncMoveCode { text-transform: uppercase; }
+  .sync-move { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #c9d6e4; }
+  .sync-move .fld { font-weight: 600; margin-bottom: 6px; }
+  .sync-move .addrow { align-items: center; }
+  .sync-move .addrow + .addrow { margin-top: 6px; }
+  .sync-move select { flex: 1; min-width: 0; }
   #syncLink { font-size: 12.5px; color: #33475b; background: #fff; }
   #congDlg .sync .go { background: var(--bahandi); color: #fff; border-color: var(--bahandi); white-space: nowrap; }
   .sync-note { margin: 6px 0 0; }
@@ -550,13 +555,6 @@
         <input type="text" id="syncLink" readonly>
         <button type="button" id="syncCopy" class="go" data-i18n="syncCopy">Kopyaha</button>
       </div>
-      <div id="syncMove" hidden>
-        <label class="fld small" for="syncMoveFrom"><span data-i18n="syncMoveLabel">Ibalhin dinhi ang datos sa laing kongregasyon niining device</span></label>
-        <div class="addrow">
-          <select id="syncMoveFrom"></select>
-          <button type="button" id="syncMoveBtn" class="go" data-i18n="syncMoveBtn">Ibalhin</button>
-        </div>
-      </div>
     </div>
     <div id="syncForm">
       <div class="addrow">
@@ -567,6 +565,20 @@
       <p class="muted small sync-note" data-i18n="syncNote"></p>
     </div>
     <p id="syncMsg" class="sync-msg"></p>
+    <!-- Transfer a congregation's data on this device to a code (its PIN is required). -->
+    <div id="syncMove" class="sync-move" hidden>
+      <div class="fld small"><span data-i18n="syncMoveLabel">Ibalhin ang datos sa kongregasyon ngadto sa</span></div>
+      <div class="addrow">
+        <input type="text" id="syncMoveCode" data-i18n-ph="syncCodePh" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <input type="password" id="syncMovePin" data-i18n-ph="syncPinPh" placeholder="PIN" inputmode="numeric" autocomplete="off">
+      </div>
+      <div class="addrow">
+        <label class="small muted" for="syncMoveFrom" data-i18n="syncMoveFromLabel">Gikan sa:</label>
+        <select id="syncMoveFrom"></select>
+        <button type="button" id="syncMoveBtn" class="go" data-i18n="syncMoveBtn">Ibalhin</button>
+      </div>
+      <p id="syncMoveMsg" class="sync-msg"></p>
+    </div>
   </section>
   <label class="fld"><span data-i18n="congName">Ngalan sa kongregasyon</span>
     <input type="text" id="congName" placeholder="e.g. KAPALONG PROPER CONGREGATION">
@@ -615,9 +627,9 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261221233143"></script>
-<script src="i18n.js?v=20261221233143"></script>
-<script src="parser.js?v=20261221233143"></script>
+<script src="schedules.js?v=20261221234123"></script>
+<script src="i18n.js?v=20261221234123"></script>
+<script src="parser.js?v=20261221234123"></script>
 <script>
 (function () {
   "use strict";
@@ -1625,49 +1637,57 @@
     $("syncForm").hidden = !!sync;
     $("syncCode").textContent = sync ? sync.code : "";
     $("syncLink").value = sync ? viewerLink(sync.code) : "";
-    // Data this browser keeps under other congregation names (e.g. from before connecting).
-    const others = sync ? window.MW.otherCongs(window.__CONFIG) : [];
-    $("syncMove").hidden = !others.length;
-    $("syncMoveFrom").innerHTML = others.map(c =>
-      `<option value="${esc(c.name)}">${esc(c.name)} — ${esc(tr("syncMoveCount", { m: c.members, a: c.slots }))}</option>`).join("");
+    // Congregations kept on this device (the current one first) that can be transferred to a code.
+    const list = window.MW.otherCongs(window.__CONFIG, true).sort((a, b) => b.current - a.current);
+    $("syncMove").hidden = !list.length;
+    const sel = $("syncMoveFrom"), keep = sel.value;
+    sel.innerHTML = list.map(c => {
+      const count = c.current ? { m: cong.members.length, a: slotsOf(names) } : { m: c.members, a: c.slots };
+      return `<option value="${esc(c.name)}"${c.current ? ' data-current="1"' : ""}>` +
+        `${esc(c.current ? cong.congregation + " " + tr("syncMoveCurrent") : c.name)} — ${esc(tr("syncMoveCount", count))}</option>`;
+    }).join("");
+    if (keep && list.some(c => c.name === keep)) sel.value = keep;
   }
-  // Move another local congregation's members, genders and saved assignments into the connected one.
+  // Transfer one congregation's members, M/F and saved assignments from this device to a code.
+  // The code's PIN is required. An unused code is claimed with the data; a used one gets it merged in:
+  // missing members added, members deleted here deleted there, assignments replace the same boxes.
+  function slotsOf(a) { return Object.values(a || {}).reduce((n, w) => n + Object.values(w).filter(Boolean).length, 0); }
+  function moveMsg(text, kind) { const m = $("syncMoveMsg"); m.textContent = text || ""; m.className = "sync-msg " + (kind || ""); }
   $("syncMoveBtn").onclick = async () => {
-    const from = $("syncMoveFrom").value;
-    if (!from || !sync) return;
-    if (!confirm(tr("syncMoveConfirm", { from, to: cong.congregation }))) return;
-    const src = window.MW.loadCong(window.__CONFIG, from);
-    const srcA = window.MW.loadAssignments(from);
-    const have = new Set(cong.members.map(n => n.toLowerCase()));
-    let addedM = 0;
-    src.members.forEach(n => { if (!have.has(n.toLowerCase())) { have.add(n.toLowerCase()); cong.members.push(n); addedM++; } });
-    const gone = new Set((src.removed || []).map(n => n.toLowerCase()));   // deleted there: delete here too
-    cong.members = cong.members.filter(n => !gone.has(n.toLowerCase())).sort((a, b) => a.localeCompare(b));
-    cong.removed = [...new Set([...(cong.removed || []), ...(src.removed || [])])];
-    Object.assign(cong.gender, src.gender);
-    let slots = 0;
-    Object.entries(srcA).forEach(([w, s]) => Object.entries(s).forEach(([k, v]) => {
-      names[w] = names[w] || {};
-      if ((names[w][k] ?? null) === v) return;
-      names[w][k] = v;
-      pending[w] = pending[w] || {};
-      pending[w][k] = v;
-      if (v) slots++;
-    }));
+    const opt = $("syncMoveFrom").selectedOptions[0];
+    if (!opt) return;
+    const code = $("syncMoveCode").value.trim().toUpperCase(), pin = $("syncMovePin").value.trim();
+    if (!code || !pin) { moveMsg(""); $(code ? "syncMovePin" : "syncMoveCode").focus(); return; }
+    const isCur = !!opt.dataset.current;
+    const from = isCur ? cong.congregation : opt.value;
+    if (!confirm(tr("syncMoveConfirm", { from, code }))) return;
+    const src = isCur ? cong : window.MW.loadCong(window.__CONFIG, opt.value);
+    const srcA = isCur ? names : window.MW.loadAssignments(opt.value);
+    const low = n => n.toLowerCase();
     const btn = $("syncMoveBtn");
-    btn.disabled = true; syncMsg(tr("syncWorking"));
-    const sent = pending; pending = {};
+    btn.disabled = true; moveMsg(tr("syncWorking"));
     try {
-      const r = await api({ action: "save", name: cong.congregation, assignments: sent,
-        members: { members: cong.members, removed: cong.removed, gender: cong.gender } });
-      dirty = false; updateSaveUI();
-      applyServer(r);
-      syncMsg(tr("syncMoveDone", { m: addedM, a: slots }), "ok");
+      let r = await api({ action: "connect", code, pin, name: from,
+        data: { members: src.members, removed: src.removed || [], gender: src.gender || {}, assignments: srcA } });
+      let addedM = src.members.length;
+      if (!r.claimed) {
+        const have = new Set(r.members.map(low)), members = r.members.slice();
+        addedM = 0;
+        src.members.forEach(n => { if (!have.has(low(n))) { have.add(low(n)); members.push(n); addedM++; } });
+        const gone = new Set((src.removed || []).map(low));
+        r = await api({ action: "save", code, pin, assignments: srcA, members: {
+          members: members.filter(n => !gone.has(low(n))).sort((a, b) => a.localeCompare(b)),
+          removed: [...new Set([...r.removed, ...(src.removed || [])])],
+          gender: Object.assign({}, r.gender, src.gender) } });
+      }
+      $("syncMovePin").value = "";
+      if (sync && sync.code === code) { if (!dirty) pending = {}; applyServer(r); }   // it is this device's code: show it
+      moveMsg(tr("syncMoveDone", { code, m: addedM, a: slotsOf(srcA) }), "ok");
     } catch (e) {
-      mergePending(sent);
-      syncMsg(tr("syncSaveFail", { err: errText(e) }), "err");
+      moveMsg(errText(e), "err");
     } finally { btn.disabled = false; }
   };
+  $("syncMovePin").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("syncMoveBtn").click(); } });
   $("syncJoin").onclick = async () => {
     const btn = $("syncJoin");
     const code = $("syncCodeIn").value.trim().toUpperCase(), pin = $("syncPinIn").value.trim();

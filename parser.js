@@ -286,18 +286,18 @@
   }
   const sameCong = (a, b) => congKey(a) === congKey(b);
 
-  // Other congregations kept in this browser (not the current one), with how much each holds.
-  // Used to move old data into a congregation that is connected to a code.
-  function otherCongs(config) {
+  // Congregations kept in this browser, with how much each holds (the current one first,
+  // marked current; left out unless withCurrent). Used to transfer data to a congregation code.
+  function otherCongs(config, withCurrent) {
     const s = readCongStore(config), all = readAssignStore();
     const cur = congKey(s.current || (config && config.congregation));
-    const keys = new Set([...Object.keys(s.byCong), ...Object.keys(all)]);
+    const keys = new Set([cur, ...Object.keys(s.byCong), ...Object.keys(all)]);
     if (config && config.congregation) keys.add(congKey(config.congregation));   // the one in schedules.js
-    return [...keys].filter(k => k !== cur && k !== "_").map(k => {
+    return [...keys].filter(k => (withCurrent || k !== cur) && k !== "_").map(k => {
       const c = loadCong(config, k);
       const slots = Object.values(all[k] || {}).reduce((n, w) => n + Object.values(w).filter(Boolean).length, 0);
-      return { name: k, members: c.members.length, slots };
-    }).filter(c => c.members || c.slots);
+      return { name: k, members: c.members.length, slots, current: k === cur };
+    }).filter(c => c.current || c.members || c.slots);
   }
 
   window.MW = { MONTHS, parseWorkbook, roleFor, workbookTitle, loadPools, savePools,
