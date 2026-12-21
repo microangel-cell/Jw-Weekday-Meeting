@@ -189,10 +189,18 @@
   .cal-foot i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
   .cal-foot button { margin-left: auto; font: inherit; font-size: 12px; border: 1px solid #b9bfc8; border-radius: 6px; background: #fff; cursor: pointer; padding: 3px 8px; }
   @media (max-width: 1000px) {
-    .layout { flex-direction: column; align-items: stretch; }
+    /* nowrap: a wrapping column makes the line as wide as the paper, and phones then zoom the whole site out. */
+    .layout { flex-direction: column; flex-wrap: nowrap !important; align-items: stretch; }
     .side { position: static; width: auto; max-height: none; margin: 16px 16px 0; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
     .cal, .mem-panel { width: 260px; }
     .mem-panel { max-height: 340px; }
+  }
+  @media (max-width: 640px) {
+    .side { margin: 12px 12px 0; flex-direction: column; align-items: stretch; }
+    .cal, .mem-panel { width: auto; }
+    .mem-panel { max-height: 260px; }
+    #sheets { padding: 16px 8px 32px; gap: 20px; }
+    .side-r.below { margin: 0 12px 24px; }
   }
 
   /* ---------- assignment frequency (right side) ---------- */
@@ -248,6 +256,7 @@
   /* A sheet of paper at its real size; the schedule inside is zoomed to fit it. */
   .page {
     position: relative;
+    zoom: var(--pz, 1);   /* on-screen only: fitPages() shrinks the paper to fit narrow screens */
     background: #fff;
     box-shadow: 0 2px 10px rgba(0,0,0,.18);
     overflow: hidden;
@@ -384,7 +393,7 @@
     .toolbar, .warnings, .no-print, .page-cap, .cal { display: none !important; }
     .layout { display: block; }
     #sheets { padding: 0; display: block; overflow: visible; }
-    .page { box-shadow: none; break-after: page; page-break-after: always; }
+    .page { box-shadow: none; break-after: page; page-break-after: always; zoom: 1 !important; }
     .page-wrap:last-child .page { break-after: auto; page-break-after: auto; }
     input.name { border-bottom: none; }
     input.name::placeholder { color: transparent; }
@@ -827,7 +836,7 @@
     aside.classList.toggle("below", below);
     aside.style.width = below ? "" : Math.min(340, room) + "px";
   }
-  window.addEventListener("resize", () => { clearTimeout(placeFreq.t); placeFreq.t = setTimeout(placeFreq, 100); });
+  window.addEventListener("resize", () => { clearTimeout(placeFreq.t); placeFreq.t = setTimeout(() => { fitPages(); placeFreq(); }, 100); });
 
   // ---------------------------------------------------------------- render
   function esc(s) {
@@ -1113,6 +1122,8 @@
   }
   // Zoom each page's content so it fits the printable area, both width and height.
   function fitPages() {
+    const host = document.getElementById("sheets");
+    host.style.setProperty("--pz", 1);   // measure at real size
     document.querySelectorAll(".page").forEach(page => {
       const inner = page.querySelector(".page-inner");
       inner.style.zoom = 1;
@@ -1122,6 +1133,17 @@
       const scale = Math.min(availW / inner.offsetWidth, availH / inner.offsetHeight);
       inner.style.zoom = scale;
     });
+    // On screen, shrink the paper so it fits the width instead of scrolling sideways (print stays real size).
+    const page = host.querySelector(".page");
+    if (!page) return;
+    const cs = getComputedStyle(host);
+    let avail = window.innerWidth > 1000
+      ? document.querySelector(".layout").clientWidth - document.querySelector(".side").offsetWidth - 16
+      : host.clientWidth;
+    avail -= parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    const row = page.parentElement, mark = row.querySelector(".mark-side");
+    if (mark && getComputedStyle(row).flexDirection === "row") avail -= mark.offsetWidth + parseFloat(getComputedStyle(row).columnGap || 0);
+    host.style.setProperty("--pz", Math.min(1, avail / page.offsetWidth).toFixed(4));
   }
 
   // ---------------------------------------------------------------- name box sizing
