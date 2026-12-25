@@ -657,9 +657,9 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261225102050"></script>
-<script src="i18n.js?v=20261225102050"></script>
-<script src="parser.js?v=20261225102050"></script>
+<script src="schedules.js?v=20261225102909"></script>
+<script src="i18n.js?v=20261225102909"></script>
+<script src="parser.js?v=20261225102909"></script>
 <script>
 (function () {
   "use strict";
@@ -893,24 +893,35 @@
     });
     return m;
   }
-  // Names in "Magmaepektibo sa Ministeryo" for each week: Map(normalized name -> {name, part, slot})
-  function ministryNames(w) {
+  // Bible reading and "Magmaepektibo sa Ministeryo" names for each week: Map(normalized name -> {name, part, slot})
+  function studentNames(w) {
     const m = new Map();
     if (getName(w.id, "_mark")) return m;
-    w.sections.ministry.forEach(p => {
-      const r = roleFor(p);
-      const slots = r.slots === 1 ? ["p" + p.num] : Array.from({ length: r.slots }, (_, i) => "p" + p.num + "_" + i);
-      slots.forEach(s => {
-        const v = getName(w.id, s).trim();
-        const k = normName(v);
-        if (k && !m.has(k)) m.set(k, { name: v, part: p.num, slot: s });
-      });
+    weekSlots(w).filter(s => s.part && (s.cat === "reading" || s.part.section === "ministry")).forEach(s => {
+      const v = getName(w.id, s.slot).trim();
+      const k = normName(v);
+      if (k && !m.has(k)) m.set(k, { name: v, part: s.part.num, slot: s.slot });
     });
     return m;
   }
-  function consecutiveMinistry() {
+  // Two or more parts in one week. Prayers and the chairman's own parts do not count.
+  function sameWeekTwice(w) {
+    if (getName(w.id, "_mark")) return [];
+    const m = new Map();
+    weekSlots(w).filter(s => s.part && s.cat !== "chair").forEach(s => {
+      const v = getName(w.id, s.slot).trim();
+      const k = normName(v);
+      if (!k) return;
+      if (!m.has(k)) m.set(k, { name: v, w, slots: [], parts: [] });
+      const x = m.get(k);
+      x.slots.push(s.slot);
+      if (!x.parts.includes("#" + s.part.num)) x.parts.push("#" + s.part.num);
+    });
+    return [...m.values()].filter(x => x.slots.length > 1);
+  }
+  function consecutiveStudents() {
     const out = [];
-    const maps = weeks.map(ministryNames);
+    const maps = weeks.map(studentNames);
     for (let i = 0; i + 1 < weeks.length; i++) {
       if (weeks[i + 1].date - weeks[i].date > 8 * 864e5) continue;   // a week is missing in between
       maps[i].forEach((a, k) => {
@@ -927,10 +938,16 @@
     const wl = w => window.I18N.months(w.label);
     const shown = new Set([...document.querySelectorAll("#sheets .week[data-week]")].map(e => e.dataset.week));
     const items = [];
-    consecutiveMinistry().forEach(c => {
-      const mark = (w, x, other) => document.querySelectorAll(`input.name[data-week="${w.id}"][data-slot="${x.slot}"]`)
-        .forEach(el => { el.classList.add("warn"); el.title = tr("chkConsecTip", { other: wl(other) }); });
-      mark(c.wa, c.a, c.wb); mark(c.wb, c.b, c.wa);
+    const warn = (w, slot, tip) => document.querySelectorAll(`input.name[data-week="${w.id}"][data-slot="${slot}"]`)
+      .forEach(el => { el.classList.add("warn"); el.title = el.title ? el.title + "\n" + tip : tip; });
+    weeks.flatMap(sameWeekTwice).forEach(x => {
+      const parts = x.parts.join(", ");
+      x.slots.forEach(s => warn(x.w, s, tr("chkSameTip", { parts })));
+      if (shown.has(x.w.id)) items.push(tr("chkSame", { name: x.name, week: wl(x.w), parts }));
+    });
+    consecutiveStudents().forEach(c => {
+      warn(c.wa, c.a.slot, tr("chkConsecTip", { other: wl(c.wb) }));
+      warn(c.wb, c.b.slot, tr("chkConsecTip", { other: wl(c.wa) }));
       if (shown.has(c.wa.id) || shown.has(c.wb.id))
         items.push(tr("chkConsec", { name: c.name, a: wl(c.wa), pa: c.a.part, b: wl(c.wb), pb: c.b.part }));
     });
