@@ -657,9 +657,9 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261225102909"></script>
-<script src="i18n.js?v=20261225102909"></script>
-<script src="parser.js?v=20261225102909"></script>
+<script src="schedules.js?v=20261225103205"></script>
+<script src="i18n.js?v=20261225103205"></script>
+<script src="parser.js?v=20261225103205"></script>
 <script>
 (function () {
   "use strict";
@@ -904,11 +904,11 @@
     });
     return m;
   }
-  // Two or more parts in one week. Prayers and the chairman's own parts do not count.
+  // Two or more parts in one week. Prayers, the chairman's own parts and the CBS reader (Tigbasa) do not count.
   function sameWeekTwice(w) {
     if (getName(w.id, "_mark")) return [];
     const m = new Map();
-    weekSlots(w).filter(s => s.part && s.cat !== "chair").forEach(s => {
+    weekSlots(w).filter(s => s.part && s.cat !== "chair" && s.cat !== "reader").forEach(s => {
       const v = getName(w.id, s.slot).trim();
       const k = normName(v);
       if (!k) return;
