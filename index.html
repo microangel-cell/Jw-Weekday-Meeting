@@ -51,7 +51,7 @@
   .toolbar .title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .toolbar .logo { width: 32px; height: 32px; flex: none; }
   .tb-group { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .tb-nav { flex: 1 1 460px; }
+  .tb-nav { flex: 1 1 420px; }
   .tb-nav #pick { flex: 1 1 auto; min-width: 0; }
   .tb-paper { padding-left: 16px; border-left: 1px solid #e1e4e8; }
   .tb-actions { margin-left: auto; padding-left: 16px; border-left: 1px solid #e1e4e8; }
@@ -110,6 +110,8 @@
     .tb-paper { display: grid; grid-template-columns: 1fr 1fr 1fr; }
     .tb-actions { display: grid; grid-template-columns: 1fr 1fr; margin-left: 0; padding-left: 0; border-left: 0; }
     .tb-actions .saved { grid-column: 1 / -1; text-align: center; }
+    .tb-actions #dlMonth { grid-column: 1 / -1; order: 1; }   /* own line under Save and Print */
+    .viewer .tb-actions #dlMonth { grid-column: auto; order: 0; }   /* beside Print: the viewer has no Save */
     .toolbar select, .toolbar button, .toolbar a.btn { width: 100%; min-width: 0; height: 40px; }
     .toolbar .icon { width: 100%; }
   }
@@ -519,6 +521,7 @@
     <div class="tb-group tb-actions">
       <span class="saved" id="saved" aria-live="polite"></span>
       <button id="saveBtn" data-i18n="saveBtn" data-i18n-title="saveTitle">I-save</button>
+      <button id="dlMonth" data-i18n="dlMonth" data-i18n-title="dlMonthTitle">I-download ang bulan</button>
       <button class="primary" id="print" data-i18n="print">I-print</button>
     </div>
   </div>
@@ -662,10 +665,10 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261225202100"></script>
-<script src="i18n.js?v=20261225202100"></script>
-<script src="parser.js?v=20261225202100"></script>
-<script src="page-image.js?v=20261225202100"></script>
+<script src="schedules.js?v=20261225205816"></script>
+<script src="i18n.js?v=20261225205816"></script>
+<script src="parser.js?v=20261225205816"></script>
+<script src="page-image.js?v=20261225205816"></script>
 <script>
 (function () {
   "use strict";
@@ -1306,13 +1309,23 @@
   });
 
   // ---------------------------------------------------------------- page as a picture
-  document.getElementById("sheets").addEventListener("click", async e => {
-    const b = e.target.closest("[data-img]"); if (!b) return;
-    b.disabled = true;
-    try { await window.PageImage.save(b.closest(".page-wrap").querySelector(".page"), b.dataset.img); }
+  // btn: the button pressed; imgBtns: the per-page buttons of the pages to save.
+  async function savePages(btn, imgBtns) {
+    btn.disabled = true;
+    try { await window.PageImage.save(imgBtns.map(b => ({ page: b.closest(".page-wrap").querySelector(".page"), name: b.dataset.img }))); }
     catch (err) { alert(err.code === "webview" ? tr("imgWebview") : tr("imgFail", { e: err.message || err })); }
-    finally { b.disabled = false; }
+    finally { btn.disabled = false; }
+  }
+  document.getElementById("sheets").addEventListener("click", e => {
+    const b = e.target.closest("[data-img]");
+    if (b) savePages(b, [b]);
   });
+  // The whole month, one picture per page. From the one-week view it first shows that week's month.
+  document.getElementById("dlMonth").onclick = e => {
+    if (modeEl.value !== "month") { modeEl.value = "month"; modeEl.dispatchEvent(new Event("change")); }
+    const all = [...document.querySelectorAll("#sheets [data-img]")];
+    if (all.length) savePages(e.currentTarget, all);
+  };
 
   // ---------------------------------------------------------------- calendar
   const calEl = document.getElementById("cal");

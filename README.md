@@ -8,12 +8,12 @@ A plain static website: no build step and no server. Shared data (members and as
 
 | File | What it is |
 |---|---|
-| `index.html` | The schedule page. Type names, choose week or month, paper size, language, print, or download each page as an image. |
+| `index.html` | The schedule page. Type names, choose week or month, paper size, language, print, or download each page (or the whole month) as images. |
 | `admin.html` | Paste a workbook, preview it, and download an updated `schedules.js`. |
 | `schedules.js` | **The data.** Congregation settings and every workbook's text. |
 | `parser.js` | Reads the workbook text format (Cebuano or English). |
 | `i18n.js` | All labels in Cebuano and English. |
-| `page-image.js` | Draws one page as a PNG for the **Download image** button above each page. |
+| `page-image.js` | Draws one page as a PNG for the **Download image** button above each page and the **Download month** button. |
 | `ai-prompt.js` / `AI-PROMPT.txt` | Prompt that makes any AI convert a workbook PDF into the format. |
 | `logo.svg` | Logo and browser icon. |
 | `bump-version.sh` | Run before pushing changed `.js` files, so browsers load the new versions. |

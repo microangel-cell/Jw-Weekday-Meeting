@@ -1,8 +1,8 @@
-/* Saves one paper page of the schedule as a PNG picture.
-   PageImage.save(pageElement, "name.png") -> Promise (rejects with err.code "webview" when the
+/* Saves paper pages of the schedule as PNG pictures, one picture per page.
+   PageImage.save([{ page: pageElement, name: "name.png" }, ...]) -> Promise (rejects with err.code "webview" when the
    browser inside another app cannot save files).
 
-   The page is drawn on a canvas from its own layout: cell colours, borders and text. No library,
+   A page is drawn on a canvas from its own layout: cell colours, borders and text. No library,
    works offline, and looks like the printed page (no input lines, no hints in empty boxes). */
 (function () {
   "use strict";
@@ -171,26 +171,39 @@
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const isAndroidWebView = /Android.*; wv\)/.test(navigator.userAgent);   // our app, or Messenger/Facebook's browser
 
-  async function save(page, name) {
+  async function save(list) {
     // The Android app saves through its own code (mobile/native/app-native.js).
     const native = window.__saveImage;
     if (!native && isAndroidWebView) { const e = new Error("webview"); e.code = "webview"; throw e; }
-    const canvas = toCanvas(page);
-    if (native) return native(name, canvas.toDataURL("image/png").split(",")[1]);
-
-    const blob = await new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error("canvas")), "image/png"));
-    // iPhone / iPad: the share sheet has "Save Image" (to Photos); a plain download hides it in Files.
-    if (isIOS && navigator.canShare) {
-      const files = [new File([blob], name, { type: "image/png" })];
-      if (navigator.canShare({ files })) {
-        try { await navigator.share({ files }); return; }
-        catch (e) { if (e.name === "AbortError") return; }   // closed by the user; anything else: download
+    // Draw everything first: the pages on screen may be replaced while the files are being made.
+    const drawn = list.map(p => ({ name: p.name, canvas: toCanvas(p.page) }));
+    const free = c => { c.width = c.height = 0; };   // phones have little canvas memory
+    if (native) {
+      for (const d of drawn) {
+        const data = d.canvas.toDataURL("image/png").split(",")[1];
+        free(d.canvas);
+        await native(d.name, data);
       }
+      return;
     }
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    const files = [];
+    for (const d of drawn) {
+      const blob = await new Promise((ok, no) => d.canvas.toBlob(b => b ? ok(b) : no(new Error("canvas")), "image/png"));
+      free(d.canvas);
+      files.push(new File([blob], d.name, { type: "image/png" }));
+    }
+    // iPhone / iPad: the share sheet has "Save Image" (to Photos); a plain download hides it in Files.
+    if (isIOS && navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files }); return; }
+      catch (e) { if (e.name === "AbortError") return; }   // closed by the user; anything else: download
+    }
+    for (const f of files) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(f); a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      await new Promise(r => setTimeout(r, 200));        // browsers may drop downloads started all at once
+    }
   }
 
   window.PageImage = { save, toCanvas };
