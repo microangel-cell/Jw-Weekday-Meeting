@@ -285,6 +285,11 @@
     writeCongStore(s);
   }
   const sameCong = (a, b) => congKey(a) === congKey(b);
+  // Looser: word order, punctuation and the word "Congregation" do not matter, so the assignments
+  // in schedules.js also show when the code was claimed as "Proper Kapalong" (like sameKey in Code.gs).
+  const wordKey = n => congKey(n).replace(/[^A-Z0-9 ]/g, " ").split(/\s+/)
+    .filter(w => w && !/^(CONGREGATION|KONGREGASYON|CONG)$/.test(w)).sort().join(" ");
+  const likeCong = (a, b) => sameCong(a, b) || (wordKey(a) !== "" && wordKey(a) === wordKey(b));
 
   // Congregations kept in this browser, with how much each holds (the current one first,
   // marked current; left out unless withCurrent). Used to transfer data to a congregation code.
@@ -301,5 +306,5 @@
   }
 
   window.MW = { MONTHS, parseWorkbook, roleFor, workbookTitle, loadPools, savePools,
-    loadCong, saveCong, loadAssignments, saveAssignments, hasCongData, switchCong, sameCong, otherCongs };
+    loadCong, saveCong, loadAssignments, saveAssignments, hasCongData, switchCong, sameCong, likeCong, otherCongs };
 })();

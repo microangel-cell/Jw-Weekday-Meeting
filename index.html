@@ -657,9 +657,9 @@
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261225101746"></script>
-<script src="i18n.js?v=20261225101746"></script>
-<script src="parser.js?v=20261225101746"></script>
+<script src="schedules.js?v=20261225102050"></script>
+<script src="i18n.js?v=20261225102050"></script>
+<script src="parser.js?v=20261225102050"></script>
 <script>
 (function () {
   "use strict";
@@ -740,7 +740,7 @@
   // Assignments from schedules.js (only for the congregation named there); typed names win.
   function fileAssign() {
     const C = window.__CONFIG;
-    return (C.assignments && window.MW.sameCong(cong.congregation, C.congregation)) ? C.assignments : {};
+    return (C.assignments && window.MW.likeCong(cong.congregation, C.congregation)) ? C.assignments : {};
   }
   function getName(weekId, slot) {
     const local = names[weekId];

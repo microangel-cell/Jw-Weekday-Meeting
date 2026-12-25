@@ -204,10 +204,10 @@ Awit 40 ug Pag-ampo"></textarea>
   function setConfig(c) { Object.assign(window.__CONFIG, c); }
   function addWorkbook(text) { window.__WORKBOOKS.push(String(text)); }
 </script>
-<script src="schedules.js?v=20261225101746"></script>
-<script src="i18n.js?v=20261225101746"></script>
-<script src="parser.js?v=20261225101746"></script>
-<script src="ai-prompt.js?v=20261225101746"></script>
+<script src="schedules.js?v=20261225102050"></script>
+<script src="i18n.js?v=20261225102050"></script>
+<script src="parser.js?v=20261225102050"></script>
+<script src="ai-prompt.js?v=20261225102050"></script>
 <script>
 (function () {
   "use strict";
@@ -464,7 +464,7 @@ Song 40 and Prayer`
     const c = loadCong(C);
     // Assignments: those already in schedules.js + the ones saved on the schedule page (saved ones win).
     // This is what the Viewer page shows.
-    const base = (C.assignments && window.MW.sameCong(c.congregation, C.congregation)) ? C.assignments : {};
+    const base = (C.assignments && window.MW.likeCong(c.congregation, C.congregation)) ? C.assignments : {};
     const merged = {};
     [base, window.MW.loadAssignments(c.congregation)].forEach(src => Object.keys(src).forEach(w => {
       merged[w] = Object.assign(merged[w] || {}, src[w]);
