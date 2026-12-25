@@ -26,6 +26,21 @@
     };
   }
 
+  // ---------------------------------------------------------------- page as a picture
+  // Android's web view ignores downloads, so page-image.js hands the PNG over to be saved in the gallery.
+  // (iPhone needs nothing here: page-image.js uses the share sheet.)
+  if (Cap.getPlatform() === "android") {
+    var SaveImage = Cap.registerPlugin("SaveImage");
+    window.__saveImage = function (name, base64) {
+      return SaveImage.savePng({ name: name, data: base64 }).then(function (r) {
+        if (!r.saved) return;   // older Android: the share screen was opened instead
+        var en = window.I18N && window.I18N.lang && window.I18N.lang() === "en";
+        showNotice(en ? "Saved in your gallery (Pictures / Midweek Schedule)."
+          : "Na-save sa imong gallery (Pictures / Midweek Schedule).");
+      });
+    };
+  }
+
   // ---------------------------------------------------------------- admin
   // The Admin page downloads a file to commit to the repo; do that on a computer.
   var admin = document.querySelector('a[href="admin.html"]');

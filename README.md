@@ -8,11 +8,12 @@ A plain static website: no build step and no server. Shared data (members and as
 
 | File | What it is |
 |---|---|
-| `index.html` | The schedule page. Type names, choose week or month, paper size, language, print. |
+| `index.html` | The schedule page. Type names, choose week or month, paper size, language, print, or download each page as an image. |
 | `admin.html` | Paste a workbook, preview it, and download an updated `schedules.js`. |
 | `schedules.js` | **The data.** Congregation settings and every workbook's text. |
 | `parser.js` | Reads the workbook text format (Cebuano or English). |
 | `i18n.js` | All labels in Cebuano and English. |
+| `page-image.js` | Draws one page as a PNG for the **Download image** button above each page. |
 | `ai-prompt.js` / `AI-PROMPT.txt` | Prompt that makes any AI convert a workbook PDF into the format. |
 | `logo.svg` | Logo and browser icon. |
 | `bump-version.sh` | Run before pushing changed `.js` files, so browsers load the new versions. |
@@ -80,7 +81,7 @@ Opens the site without Kapalong Proper's names, members or assignments. The meet
 
 **https://microangel-cell.github.io/Jw-Weekday-Meeting/view.html?c=CONG-XXXX**. After connecting, the link with your code is shown under **Kongregasyon**, with a **Copy** button.
 
-A read-only copy of the schedule for everyone: no typing, no Save, Congregation or Admin, and no member list. Viewers can switch week/month, change the language, and print. It shows the assignments saved online for that code, live; no PIN is needed to view.
+A read-only copy of the schedule for everyone: no typing, no Save, Congregation or Admin, and no member list. Viewers can switch week/month, change the language, print, and download each page as an image. It shows the assignments saved online for that code, live; no PIN is needed to view.
 
 Without `?c=…`, the viewer shows only what is published in `schedules.js` (Admin → Download schedules.js).
 

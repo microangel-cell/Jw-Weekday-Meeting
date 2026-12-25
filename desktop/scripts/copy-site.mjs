@@ -9,7 +9,7 @@ const root = join(here, "..", "..");
 const out = join(here, "..", "site");
 
 const FILES = [
-  "index.html", "admin.html", "schedules.js", "i18n.js", "parser.js", "ai-prompt.js",
+  "index.html", "admin.html", "schedules.js", "i18n.js", "parser.js", "page-image.js", "ai-prompt.js",
   "AI-PROMPT.txt", "logo.svg", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png",
 ];
 

@@ -12,7 +12,7 @@ const site = join(here, "..", "..");
 const www = join(here, "..", "www");
 
 // admin.html is left out: it downloads a file to commit to the repo, which an app can't do.
-const SITE_FILES = ["index.html", "schedules.js", "i18n.js", "parser.js"];
+const SITE_FILES = ["index.html", "schedules.js", "i18n.js", "parser.js", "page-image.js"];
 
 rmSync(www, { recursive: true, force: true });
 mkdirSync(join(www, "site"), { recursive: true });

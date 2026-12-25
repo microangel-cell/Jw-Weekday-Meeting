@@ -6,6 +6,7 @@ The website files in the folder above are never changed by this; `npm run build`
 What the app adds:
 
 - **Printing works.** The Print button opens the phone's own print screen (printers, Save as PDF), with the paper size chosen in the app.
+- **Saving a page as an image works.** *Download image* puts the picture in the phone's gallery (Pictures / Midweek Schedule). Android 8 and 9 open the share screen instead.
 - **Always the same as the website.** Each time it opens, the app loads the page and scripts from the live website, so new schedules and new features (like the assignment frequency table) appear without reinstalling. Offline, it uses the last copy it downloaded and says so; on a first start with no internet it uses the copy built into the app.
 - **Admin is hidden.** Adding workbooks still happens on a computer, the same as before.
 - Names saved in the app stay on that phone, just like names saved in a browser.
@@ -54,7 +55,8 @@ There are two ways:
 |---|---|
 | `native/loader.html` | Start page: loads the live website (else the saved or built-in copy) and adds the app-only parts. |
 | `scripts/build-web.mjs` | Builds `www/`: the start page plus a built-in copy of the website. |
-| `native/app-native.js` | App-only behaviour: printing, offline notice, hiding Admin. |
+| `native/app-native.js` | App-only behaviour: printing, saving images, offline notice, hiding Admin. |
 | `android/app/src/main/java/.../PrintPlugin.java` | Android printing. |
+| `android/app/src/main/java/.../SaveImagePlugin.java` | Android: saves a page image to the gallery. |
 | `ios/App/App/CapacitorView.swift` | iOS printing. |
 | `../.github/workflows/mobile.yml` | Builds the Android APK and checks the iOS build. |
